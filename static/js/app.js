@@ -1,4 +1,4 @@
-/* Commons Video Explorer: search, filters, category drill-down, modal. No dependencies. */
+/* Commons Hub: search, filters, category drill-down, modal. No dependencies. */
 (function () {
   "use strict";
 

@@ -1,4 +1,4 @@
-"""Wikimedia client for Commons Video Explorer.
+"""Wikimedia client for Commons Hub.
 
 Contains:
   * the Action API client (rate-limit aware, User-Agent compliant)

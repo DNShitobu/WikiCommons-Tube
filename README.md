@@ -1,4 +1,4 @@
-# Commons Video Explorer
+# Commons Hub
 
 A video-first discovery portal for Wikimedia Commons. Flask + Gunicorn backend, vanilla JS frontend, Codex-style CSS, no third-party requests.
 
@@ -25,24 +25,27 @@ Without Redis the app uses an in-memory `TTLCache`. Set `REDIS_URL=redis://local
 
 ## Deploy on Toolforge
 
-Create the tool at https://toolsadmin.wikimedia.org/ first (name it `commons-video-explorer`, or change the URLs below), then:
+Create the tool at https://toolsadmin.wikimedia.org/ first (name it `commons-hub`, or change the URLs below), then:
 
 ```bash
 ssh <user>@login.toolforge.org
-become commons-video-explorer
+become commons-hub
 
-toolforge envvars create USER_AGENT "CommonsVideoExplorer/1.1 (https://commons-video-explorer.toolforge.org/; <your contact email or wiki user page>)"
-toolforge envvars create REDIS_KEY_PREFIX "cve_prod_"
+toolforge envvars create USER_AGENT "CommonsHub/1.1 (https://commons-hub.toolforge.org/; <your contact email or wiki user page>)"
+python3 -c "import secrets; print(secrets.token_hex(12), end='')" | toolforge envvars create REDIS_KEY_PREFIX
 toolforge envvars create FLASK_ENV production
-toolforge envvars create CACHE_SECRET "<long random string>"   # required for Redis, see Security
+python3 -c "import secrets; print(secrets.token_hex(32), end='')" | toolforge envvars create CACHE_SECRET   # required for Redis, see Security
 ```
 
 ### Option A: Build Service (uses the `Procfile`, runs Gunicorn)
 
 ```bash
 toolforge build start https://github.com/DNShitobu/WikiCommons-Tube
+toolforge build show          # repeat until the status is ok
 toolforge webservice buildservice start --mount=none
 ```
+
+Logs: `toolforge webservice buildservice logs -f`. After pushing changes, run the build again and then `toolforge webservice buildservice restart`.
 
 ### Option B: python3.13 webservice (as in the PRD)
 
@@ -62,7 +65,7 @@ The python webservice imports `app` from `~/www/python/src/app.py`, which this r
 
 ### Redis
 
-In production the app tries the shared Toolforge Redis (`redis://tools-redis.svc.toolforge.org:6379/0`) and falls back to memory if it is unreachable. Override with `REDIS_URL`. Check which backend is live at `/api/health`.
+In production the app tries the shared Toolforge Redis (`TOOL_REDIS_URI`, which Toolforge sets) and falls back to memory if it is unreachable. Override with `REDIS_URL`. Check which backend is live at `/api/health`.
 
 ## Security
 

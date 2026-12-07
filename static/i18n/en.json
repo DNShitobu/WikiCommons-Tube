@@ -1,6 +1,6 @@
 {
  "skip": "Skip to content",
- "app_name": "Commons Video Explorer",
+ "app_name": "Commons Hub",
  "search_label": "Search videos",
  "search_placeholder": "Search videos on Wikimedia Commons",
  "search_btn": "Search",
@@ -64,7 +64,7 @@
  "loading": "Loading…",
  "used_n": "Used on {n} pages",
  "about_title": "About",
- "about_1": "Commons Video Explorer is an open-source discovery layer for videos on Wikimedia Commons. It uses only public Wikimedia APIs, has no accounts and loads no third-party scripts, fonts or trackers.",
+ "about_1": "Commons Hub is an open-source discovery layer for videos on Wikimedia Commons. It uses only public Wikimedia APIs, has no accounts and loads no third-party scripts, fonts or trackers.",
  "about_2": "To upload videos use the Commons UploadWizard. To add subtitles use the “Add captions” links, which open the TimedText page on Commons.",
  "footer": "Media from Wikimedia Commons. Each file keeps its own license.",
  "about": "About",

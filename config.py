@@ -1,4 +1,4 @@
-"""Configuration for Commons Video Explorer.
+"""Configuration for Commons Hub.
 
 Everything that may differ between local development and Toolforge is read
 from environment variables (set on Toolforge with `toolforge envvars create`).
@@ -20,7 +20,7 @@ class Config:
     # Wikimedia User-Agent policy: tool name/version, URL and contact info.
     USER_AGENT = os.environ.get(
         "USER_AGENT",
-        "CommonsVideoExplorer/1.1 (https://commons-video-explorer.toolforge.org/; "
+        "CommonsHub/1.1 (https://commons-hub.toolforge.org/; "
         "dev@toolforge.org) Python/3.13",
     )
 
@@ -31,7 +31,7 @@ class Config:
     # Shared Toolforge Redis (tools-redis). Empty REDIS_URL => memory only,
     # except in production where the Toolforge host is tried first.
     REDIS_URL = os.environ.get("REDIS_URL", "")
-    TOOLFORGE_REDIS_URL = "redis://tools-redis.svc.toolforge.org:6379/0"
+    TOOLFORGE_REDIS_URL = os.environ.get("TOOL_REDIS_URI", "redis://redis.svc.tools.eqiad1.wikimedia.cloud:6379")
     REDIS_KEY_PREFIX = os.environ.get("REDIS_KEY_PREFIX", "cve_")
 
     # Toolforge Redis is shared by all tools, so cached values are signed with this

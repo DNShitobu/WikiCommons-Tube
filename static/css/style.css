@@ -1,4 +1,4 @@
-/* Commons Video Explorer: Codex-style overrides. Logical properties give RTL support. */
+/* Commons Hub: Codex-style overrides. Logical properties give RTL support. */
 *, *::before, *::after { box-sizing: border-box; }
 html { font-size: 100%; }
 body {
