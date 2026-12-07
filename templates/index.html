@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="/" id="brand-link" aria-label="Commons Video Explorer">
+      <img class="brand__logo" src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Commons-logo.svg" width="24" height="32" alt="">
+      <span class="brand__text" data-i18n="app_name">Commons Video Explorer</span>
+    </a>
+    <form id="search-form" class="search" role="search" autocomplete="off">
+      <label for="q" class="visually-hidden" data-i18n="search_label">Search videos</label>
+      <input id="q" name="q" type="search" class="cdx-text-input" maxlength="200" data-i18n-placeholder="search_placeholder" placeholder="Search videos on Wikimedia Commons">
+      <button type="submit" class="search__btn" aria-label="Search" data-i18n-aria="search_btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
+    </form>
+    <div class="header-tools">
+      <label for="ui-lang" class="visually-hidden" data-i18n="ui_language">Interface language</label>
+      <select id="ui-lang" class="cdx-select"></select>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="guide" aria-label="Main">
+  <a href="/" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z"/></svg><span data-i18n="home">Home</span></a>
+  <a href="/search?sort=random" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 9.2 3.4 2 2 3.4l7.2 7.2zM14.5 4l2.2 2.2L3 19.9 4.4 21.3 18.1 7.6 20.3 9.8V4zM14.8 13.4l-1.4 1.4 3.3 3.3L14.5 20H20v-5.5l-2.2 2.2z"/></svg><span data-i18n="nav_explore">Explore</span></a>
+  <a href="/category?category=Videos" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h18v2H3z"/></svg><span data-i18n="nav_categories">Categories</span></a>
+  <a href="/reuse" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H2v16h16v-2H4zm16-4H6v16h16V2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4z"/></svg><span data-i18n="nav_reuse">Reuse list</span><b id="reuse-count" class="guide__badge" hidden></b></a>
+  <a href="/search?captions=needs&amp;sort=random" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1zm7 0h-1.500v-.5h-2v3h2V13H18v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1z"/></svg><span data-i18n="nav_caption">Help caption</span></a>
+  <a href="/about" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg><span data-i18n="about">About</span></a>
+</nav>
+<div class="content">
+<main id="main" tabindex="-1">
+  <div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <!-- Home -->
+  <section id="view-home" hidden>
+    <h1 class="visually-hidden" data-i18n="hero_title">Discover open video from Wikimedia Commons</h1>
+    <div class="chipbar" role="navigation" aria-labelledby="hubs-label">
+      <span id="hubs-label" class="visually-hidden" data-i18n="hubs_title">Topic &amp; language hubs</span>
+      <ul class="hubs" id="hubs"></ul>
+    </div>
+    <div class="container">
+      <div id="shelves"></div>
+      <p class="explore-links">
+        <a class="cdx-link" href="/search?sort=random" data-nav="1" data-i18n="surprise">Surprise me: random videos</a> ·
+        <a class="cdx-link" href="/category?category=Videos" data-nav="1" data-i18n="by_category">View by category</a> ·
+        <a class="cdx-link" href="https://commons.wikimedia.org/wiki/Commons:Featured_media" rel="noopener" data-i18n="featured_media">Featured media on Commons</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Search / category results -->
+  <section id="view-results" hidden>
+    <div class="container results-layout">
+      <aside class="filters" id="filters-panel" hidden aria-labelledby="filters-title">
+        <div class="filters__head">
+          <h2 id="filters-title" data-i18n="filters">Filters</h2>
+          <button type="button" id="filters-clear" class="cdx-button cdx-button--quiet" data-i18n="clear">Clear</button>
+        </div>
+        <form id="filter-form">
+          <fieldset><legend data-i18n="f_duration">Duration</legend>
+            <label><input type="checkbox" name="duration" value="short"> <span data-i18n="d_short">Short (&lt; 1 min)</span></label>
+            <label><input type="checkbox" name="duration" value="medium"> <span data-i18n="d_medium">Medium (1–5 min)</span></label>
+            <label><input type="checkbox" name="duration" value="long"> <span data-i18n="d_long">Long (5–20 min)</span></label>
+            <label><input type="checkbox" name="duration" value="feature"> <span data-i18n="d_feature">Feature (&gt; 20 min)</span></label>
+          </fieldset>
+          <fieldset><legend data-i18n="f_res">Resolution</legend>
+            <label><input type="checkbox" name="res" value="sd"> <span data-i18n="r_sd">SD (&lt; 720p)</span></label>
+            <label><input type="checkbox" name="res" value="hd"> <span data-i18n="r_hd">HD (720p)</span></label>
+            <label><input type="checkbox" name="res" value="fhd"> <span data-i18n="r_fhd">Full HD (1080p)</span></label>
+            <label><input type="checkbox" name="res" value="4k"> <span data-i18n="r_4k">4K (2160p)</span></label>
+          </fieldset>
+          <fieldset><legend data-i18n="f_license">License</legend>
+            <label><input type="checkbox" name="license" value="cc0"> <span data-i18n="l_cc0">CC0 / Public domain</span></label>
+            <label><input type="checkbox" name="license" value="cc-by"> <span>CC BY</span></label>
+            <label><input type="checkbox" name="license" value="cc-by-sa"> <span>CC BY-SA</span></label>
+          </fieldset>
+          <fieldset><legend data-i18n="f_captions">Subtitles (TimedText)</legend>
+            <label><input type="radio" name="captions" value="" checked> <span data-i18n="c_any">Any</span></label>
+            <label><input type="radio" name="captions" value="has"> <span data-i18n="c_has">Has subtitles</span></label>
+            <label><input type="radio" name="captions" value="needs"> <span data-i18n="c_needs">Needs subtitles</span></label>
+            <label class="stack"><span data-i18n="c_lang">In language (optional)</span>
+              <select name="caption_lang" id="caption-lang" class="cdx-select"></select></label>
+          </fieldset>
+          <fieldset><legend data-i18n="f_language">Language of the video</legend>
+            <label class="stack"><span class="visually-hidden" data-i18n="f_language">Language of the video</span>
+              <select name="lang_qid" id="lang-qid" class="cdx-select"></select></label>
+            <label class="stack"><span data-i18n="lang_custom">Or a Wikidata Q-ID</span>
+              <input name="lang_qid_custom" id="lang-qid-custom" class="cdx-text-input" placeholder="Q32238" pattern="Q[0-9]+" maxlength="14"></label>
+          </fieldset>
+        </form>
+      </aside>
+
+      <div class="results">
+        <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb" hidden></nav>
+        <div id="category-panel" hidden>
+          <div class="cat-hero">
+            <h2 id="category-title" dir="auto"></h2>
+            <p id="category-stats" class="cat-hero__stats"></p>
+            <div class="cat-hero__actions">
+              <label class="deep"><input type="checkbox" id="deep"> <span data-i18n="deep">Deep subcategory search</span> <small id="deep-depth"></small></label>
+              <a id="category-link" class="cat-hero__link" target="_blank" rel="noopener" data-i18n="open_on_commons">Open on Commons</a>
+            </div>
+          </div>
+          <div id="parents-row" class="cat-parents" hidden>
+            <h3 class="subtitle" data-i18n="parents">Parent categories</h3>
+            <ul id="parents" class="chips"></ul>
+          </div>
+          <section aria-labelledby="subcats-title">
+            <div class="cat-subhead">
+              <h3 id="subcats-title" data-i18n="subcats">Subcategories</h3>
+              <input type="search" id="subcat-find" class="cdx-text-input" data-i18n-placeholder="cat_find" data-i18n-aria="cat_find" aria-label="Find a subcategory" placeholder="Find a subcategory" hidden>
+            </div>
+            <ul id="subcats" class="tiles"></ul>
+            <button type="button" id="subcat-toggle" class="cdx-button pill" hidden></button>
+          </section>
+          <p id="cat-hint" class="cat-hint" hidden data-i18n="cat_only_subs">This category has no videos of its own. Pick a subcategory above, or turn on deep search to see videos from inside them.</p>
+        </div>
+        <div class="results__bar" id="results-bar">
+          <h2 id="results-title" tabindex="-1" data-i18n="results">Results</h2>
+          <button type="button" id="filters-toggle" class="cdx-button pill" aria-expanded="false" aria-controls="filters-panel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z"/></svg><span data-i18n="filters">Filters</span></button>
+          <label class="sort"><span data-i18n="sort_by">Sort by</span>
+            <select id="sort" class="cdx-select">
+              <option value="relevance" data-i18n="s_relevance">Relevance</option>
+              <option value="newest" data-i18n="s_newest">Newest uploads</option>
+              <option value="duration" data-i18n="s_duration">Duration</option>
+              <option value="usage" data-i18n="s_usage">Most used on Wikipedia</option>
+              <option value="random" data-i18n="s_random">Random (shuffle)</option>
+            </select>
+          </label>
+        </div>
+        <p id="sort-note" class="muted" hidden data-i18n="sort_note">Duration and usage sorting applies to the videos loaded on screen.</p>
+        <ul id="grid" class="grid"></ul>
+        <div id="empty" class="empty" hidden>
+          <h3 data-i18n="empty_title">No videos found</h3>
+          <p data-i18n="empty_text">Try removing a filter or searching for something broader.</p>
+        </div>
+        <div id="error" class="error" hidden role="alert">
+          <p data-i18n="error_text">Wikimedia could not be reached. Please try again.</p>
+          <button type="button" id="retry" class="cdx-button" data-i18n="retry">Retry</button>
+        </div>
+        <div class="more"><button type="button" id="load-more" class="cdx-button cdx-button--primary" hidden data-i18n="load_more">Load more</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reuse list -->
+  <section id="view-reuse" hidden>
+    <div class="container reuse">
+      <h1 data-i18n="nav_reuse">Reuse list</h1>
+      <p class="muted" data-i18n="reuse_intro">Collect videos for a project, then copy every credit at once. The list stays in this browser only.</p>
+      <p id="reuse-empty" class="cat-hint" hidden data-i18n="reuse_empty">Your list is empty. Open a video and choose “Add to reuse list”.</p>
+      <div id="reuse-body" hidden>
+        <p id="reuse-sa" class="warning" hidden data-i18n="reuse_sa">Some of these are ShareAlike: a remix that includes them must use the same license.</p>
+        <ul id="reuse-items" class="reuse__items"></ul>
+        <h2 data-i18n="reuse_credits">All credits</h2>
+        <div class="cat-parents">
+          <label class="inline"><span data-i18n="reuse_format">Format</span>
+            <select id="reuse-mode" class="cdx-select">
+              <option value="plain" data-i18n="plain">Plain text</option>
+              <option value="wikitext">Wikitext</option>
+              <option value="html">HTML5</option>
+            </select></label>
+          <button type="button" id="reuse-copy" class="cdx-button cdx-button--primary" data-i18n="copy">Copy</button>
+          <button type="button" id="reuse-clear" class="cdx-button pill" data-i18n="clear">Clear</button>
+        </div>
+        <textarea id="reuse-text" class="cdx-text-input" rows="10" readonly aria-label="Credits"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="view-about" hidden>
+    <div class="container prose">
+      <h1 data-i18n="about_title">About</h1>
+      <p data-i18n="about_1">Commons Video Explorer is an open-source discovery layer for videos on Wikimedia Commons. It uses only public Wikimedia APIs, has no accounts and loads no third-party scripts, fonts or trackers.</p>
+      <p data-i18n="about_2">To upload videos use the Commons UploadWizard. To add subtitles use the “Add captions” links, which open the TimedText page on Commons.</p>
+      <p><a class="cdx-link" href="https://commons.wikimedia.org/wiki/Special:UploadWizard" target="_blank" rel="noopener">UploadWizard</a>
+         · <a class="cdx-link" href="https://phabricator.wikimedia.org/tag/commons-video-explorer/" target="_blank" rel="noopener">Phabricator</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span data-i18n="footer">Media from Wikimedia Commons. Each file keeps its own license.</span>
+    · <a href="/reuse" data-nav="1" data-i18n="nav_reuse">Reuse list</a>
+    · <a href="/search?captions=needs&amp;sort=random" data-nav="1" data-i18n="nav_caption">Help caption</a>
+    · <a href="/about" id="about-link" data-i18n="about">About</a>
+  </div>
+</footer>
+</div>
+</div>
+
+<!-- Player / attribution modal -->
+<dialog id="player-dialog" aria-labelledby="pd-title">
+  <div class="pd">
+    <button type="button" id="pd-close" class="pd__close" aria-label="Close" data-i18n-aria="close">✕</button>
+    <div class="pd__body">
+     <div class="pd__main">
+      <div class="pd__media">
+        <div class="player" id="player">
+          <video id="video" controls preload="none" playsinline crossorigin="anonymous"></video>
+        </div>
+        <div class="player__tools">
+          <label class="inline"><span data-i18n="quality">Quality</span>
+            <select id="quality" class="cdx-select"></select></label>
+          <label class="inline"><span data-i18n="subtitles">Subtitles</span>
+            <select id="track-select" class="cdx-select"></select></label>
+        </div>
+        <p id="pd-warning" class="warning" role="alert" hidden></p>
+        <h2 id="pd-title" class="pd__title" dir="auto"></h2>
+        <div class="reuse-bar">
+          <button type="button" id="pd-save" class="cdx-button pill" aria-pressed="false"></button>
+          <p id="pd-rights" class="rights"></p>
+        </div>
+        <p class="muted keys" data-i18n="keys">Keys: Space play/pause · F full screen · Esc close</p>
+      </div>
+      <div class="pd__info">
+        <dl id="pd-facts" class="facts"></dl>
+        <p id="pd-desc" class="desc"></p>
+        <h3 data-i18n="depicts">Depicts</h3>
+        <ul id="pd-depicts" class="chips"></ul>
+        <h3 data-i18n="languages">Languages</h3>
+        <ul id="pd-langs" class="chips"></ul>
+        <h3 data-i18n="captions">Captions</h3>
+        <ul id="pd-caps" class="chips"></ul>
+        <div class="cap-add">
+          <label class="inline"><span data-i18n="add_captions_in">Add captions in</span>
+            <select id="cap-add-lang" class="cdx-select"></select></label>
+          <a id="cap-add-link" class="cdx-button" target="_blank" rel="noopener" data-i18n="add_captions">Add captions</a>
+        </div>
+        <h3 data-i18n="attribution">Attribution &amp; embed</h3>
+        <div class="tabs" role="tablist">
+          <button role="tab" type="button" class="tab" data-snip="wikitext" aria-selected="true">Wikitext</button>
+          <button role="tab" type="button" class="tab" data-snip="html" aria-selected="false">HTML5</button>
+          <button role="tab" type="button" class="tab" data-snip="plain" aria-selected="false" data-i18n="plain">Plain text</button>
+        </div>
+        <textarea id="snippet" class="cdx-text-input" rows="6" readonly aria-label="Snippet"></textarea>
+        <div class="snip-actions">
+          <button type="button" id="copy" class="cdx-button cdx-button--primary" data-i18n="copy">Copy</button>
+          <a id="pd-page" class="cdx-button" target="_blank" rel="noopener" data-i18n="file_page">File page on Commons</a>
+          <a id="pd-download" class="cdx-button" target="_blank" rel="noopener" data-i18n="download">Download original</a>
+        </div>
+      </div>
+     </div>
+     <aside class="pd__related" aria-labelledby="rel-title">
+       <h3 id="rel-title" data-i18n="up_next">Up next</h3>
+       <ul id="pd-related" class="related"></ul>
+     </aside>
+    </div>
+  </div>
+</dialog>
+{% endblock %}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Commons Video Explorer{% endblock %}</title>
+  <meta name="description" content="Open-source video discovery portal for Wikimedia Commons: filter by duration, resolution, license, language and subtitles.">
+  <link rel="icon" href="https://upload.wikimedia.org/wikipedia/commons/4/4a/Commons-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-wikimedia-ui.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+  {% block body %}{% endblock %}
+  <script type="application/json" id="cve-config">{{ boot|tojson }}</script>
+  <script src="{{ url_for('static', filename='js/player.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+"""Configuration for Commons Video Explorer.
+
+Everything that may differ between local development and Toolforge is read
+from environment variables (set on Toolforge with `toolforge envvars create`).
+"""
+import os
+
+
+def _int(name, default):
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+class Config:
+    ENV = os.environ.get("FLASK_ENV", "production")
+    DEBUG = ENV == "development"
+
+    # Wikimedia User-Agent policy: tool name/version, URL and contact info.
+    USER_AGENT = os.environ.get(
+        "USER_AGENT",
+        "CommonsVideoExplorer/1.1 (https://commons-video-explorer.toolforge.org/; "
+        "dev@toolforge.org) Python/3.13",
+    )
+
+    COMMONS_API = os.environ.get("COMMONS_API", "https://commons.wikimedia.org/w/api.php")
+    WIKIDATA_API = os.environ.get("WIKIDATA_API", "https://www.wikidata.org/w/api.php")
+    COMMONS_BASE = "https://commons.wikimedia.org"
+
+    # Shared Toolforge Redis (tools-redis). Empty REDIS_URL => memory only,
+    # except in production where the Toolforge host is tried first.
+    REDIS_URL = os.environ.get("REDIS_URL", "")
+    TOOLFORGE_REDIS_URL = "redis://tools-redis.svc.toolforge.org:6379/0"
+    REDIS_KEY_PREFIX = os.environ.get("REDIS_KEY_PREFIX", "cve_")
+
+    # Toolforge Redis is shared by all tools, so cached values are signed with this
+    # secret. Without it Redis is not used (memory cache only).
+    CACHE_SECRET = os.environ.get("CACHE_SECRET", "")
+    MAX_CONTENT_LENGTH = 16 * 1024
+
+    # Cache lifetimes (seconds)
+    TTL_SEARCH = _int("TTL_SEARCH", 3600)          # 1 hour
+    TTL_SUBTITLES = _int("TTL_SUBTITLES", 86400)   # 24 hours
+    TTL_ENTITY = _int("TTL_ENTITY", 7 * 86400)     # Wikidata labels, SDC
+    TTL_CATEGORY = _int("TTL_CATEGORY", 6 * 3600)
+    TTL_SHELF = _int("TTL_SHELF", 900)
+
+    PAGE_SIZE = _int("PAGE_SIZE", 24)
+    BACKFILL_MAX_FETCHES = 3
+    MAX_CATEGORY_DEPTH = 3
+    MAX_DEEP_CATEGORIES = _int("MAX_DEEP_CATEGORIES", 20)
+    UPSTREAM_CONCURRENCY = _int("UPSTREAM_CONCURRENCY", 4)
+    UPSTREAM_TIMEOUT = _int("UPSTREAM_TIMEOUT", 10)
+    # Calls to Wikimedia allowed per process: a burst, then a steady rate per second.
+    UPSTREAM_BURST = _int("UPSTREAM_BURST", 200)
+    UPSTREAM_RATE = _int("UPSTREAM_RATE", 10)
+    REQUEST_DEADLINE = _int("REQUEST_DEADLINE", 25)   # seconds one visitor request may spend upstream
+    BREAKER_THRESHOLD = _int("BREAKER_THRESHOLD", 6)  # consecutive failures before pausing
+    BREAKER_SECONDS = _int("BREAKER_SECONDS", 20)
+
+    # Shelf queries on the home page. Each shelf tries its queries in order
+    # until one returns results (category names on Commons occasionally move).
+    SHELVES = [
+        {"id": "explore", "queries": [""], "sort": "random"},
+        {"id": "featured", "queries": ['deepcategory:"Featured videos"']},
+        {"id": "quality", "queries": ['deepcategory:"Quality videos"',
+                                      'incategory:"Quality videos by PIERRE ANDRE LECLERCQ"']},
+        {"id": "recent", "queries": [""], "sort": "newest"},
+    ]
+
+    HUBS = [
+        {"id": "science", "category": "Videos of science"},
+        {"id": "history", "category": "Videos of history"},
+        {"id": "music", "category": "Videos of music"},
+        {"id": "animations", "category": "Animations"},
+        {"id": "languages", "category": "Videos by language"},
+    ]
+
+    # Language scope presets: Wikidata QID, Wikimedia language code (P424).
+    LANGUAGES = [
+        {"qid": "Q1860", "code": "en", "label": "English"},
+        {"qid": "Q150", "code": "fr", "label": "French"},
+        {"qid": "Q1321", "code": "es", "label": "Spanish"},
+        {"qid": "Q188", "code": "de", "label": "German"},
+        {"qid": "Q5146", "code": "pt", "label": "Portuguese"},
+        {"qid": "Q13955", "code": "ar", "label": "Arabic"},
+        {"qid": "Q9168", "code": "fa", "label": "Persian"},
+        {"qid": "Q5287", "code": "ja", "label": "Japanese"},
+        {"qid": "Q1571", "code": "mr", "label": "Marathi"},
+        {"qid": "Q9027", "code": "sv", "label": "Swedish"},
+        {"qid": "Q8752", "code": "eu", "label": "Basque"},
+        {"qid": "Q7838", "code": "sw", "label": "Swahili"},
+        {"qid": "Q56475", "code": "ha", "label": "Hausa"},
+        {"qid": "Q34311", "code": "yo", "label": "Yoruba"},
+        {"qid": "Q36850", "code": "tw", "label": "Twi"},
+        {"qid": "Q32238", "code": "dag", "label": "Dagbani"},
+    ]
+    UI_LANGUAGES = [
+        {"code": "en", "name": "English", "dir": "ltr"},
+        {"code": "fr", "name": "Français", "dir": "ltr"},
+        {"code": "es", "name": "Español", "dir": "ltr"},
+        {"code": "ar", "name": "العربية", "dir": "rtl"},
+    ]
