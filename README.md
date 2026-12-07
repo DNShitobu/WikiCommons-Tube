@@ -10,6 +10,10 @@ A video-first discovery portal for Wikimedia Commons. Flask + Gunicorn backend, 
 - **Player modal** (native `<dialog>`): quality selector with the fallback chain `720p.vp9.webm → 480p.vp9.webm → 360p.webm → 1080p.vp9.webm → original`, TimedText subtitles served as WebVTT, depicts (P180) and language pills, "Add captions" links, and copy-ready Wikitext / HTML5 / plain-text attribution.
 - Keyboard: Space play/pause, F full screen, Esc close. Focus is trapped by the dialog. `aria-live` announces result counts. RTL layout for Arabic. UI strings in `static/i18n/*.json` (en, fr, es, ar).
 
+## Contributing
+
+Pull requests and translations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the app, test it and send a change.
+
 ## Run locally
 
 ```powershell
