@@ -1,6 +1,6 @@
 # Commons Hub
 
-A discovery portal for video, audio, PDF and DjVu files on Wikimedia Commons. Flask + Gunicorn backend, vanilla JS frontend, Codex-style CSS, no third-party requests.
+A discovery portal for video, images, audio, PDF and DjVu files on Wikimedia Commons. Flask + Gunicorn backend, vanilla JS frontend, Codex-style CSS, no third-party requests.
 
 ## What it does
 
@@ -11,7 +11,9 @@ A discovery portal for video, audio, PDF and DjVu files on Wikimedia Commons. Fl
 - **Documents** (`/documents`): PDF and DjVu search (`filetype:office`), which also matches the text layer inside files and highlights the match. Filters for format, page count, license and language, categories to browse by, and a reuse list entry like videos. Commons accepts no Word or plain text uploads, so there is nothing of those kinds to find.
 - **Document reader**: page-by-page images from the Wikimedia thumbnail server (no PDF viewer or extra script), a shareable `?d=<file>&page=<n>` address, links to Wikisource where the file is used there, and copy-ready attribution.
 - **Audio** (`/audio`): a player on every result, filters for kind (Lingua Libre word pronunciations, Spoken Wikipedia, music), language, length and license, and a details panel with copy-ready credit. Pronunciation files show the word and the speaker instead of the file name. The MP3 transcode is tried first, so FLAC, WAV, Ogg and MIDI uploads play too.
-- Keyboard: Space play/pause, F full screen, Esc close; in the document reader the left and right arrows turn pages. Focus is trapped by the dialog. `aria-live` announces result counts. RTL layout for Arabic. UI strings in `static/i18n/*.json` (en, fr, es, ar).
+- **Images** (`/images`): a grid of photographs, drawings and maps, with filters for assessment (featured, quality, valued), format, width, shape and license. With nothing chosen it shows featured pictures.
+- **Image viewer**: full-screen view with previous and next through the loaded results, a larger copy on request, depicted items, smaller copies to download, copy-ready credit and a shareable `?i=<file>` address.
+- Keyboard: Space play/pause, F full screen, Esc close; in the document reader the left and right arrows turn pages, and in the image viewer they move between pictures. Focus is trapped by the dialog. `aria-live` announces result counts. RTL layout for Arabic. UI strings in `static/i18n/*.json` (en, fr, es, ar).
 
 ## Contributing
 
@@ -38,7 +40,7 @@ Create the tool at https://toolsadmin.wikimedia.org/ first (name it `commons-hub
 ssh <user>@login.toolforge.org
 become commons-hub
 
-toolforge envvars create USER_AGENT "CommonsHub/4.0 (https://commons-hub.toolforge.org/; <your contact email or wiki user page>)"
+toolforge envvars create USER_AGENT "CommonsHub/5.0 (https://commons-hub.toolforge.org/; <your contact email or wiki user page>)"
 python3 -c "import secrets; print(secrets.token_hex(12), end='')" | toolforge envvars create REDIS_KEY_PREFIX
 toolforge envvars create FLASK_ENV production
 python3 -c "import secrets; print(secrets.token_hex(32), end='')" | toolforge envvars create CACHE_SECRET   # required for Redis, see Security
@@ -90,7 +92,7 @@ The header and tab icon use the Wikimedia Commons logo, loaded from upload.wikim
 
 ## Reuse tools
 
-"Reuse list" (stored in the browser only) collects videos, recordings and documents and copies all credits at once. Each file has a short license summary, and "Help caption" lists videos that need subtitles.
+"Reuse list" (stored in the browser only) collects videos, images, recordings and documents and copies all credits at once. Each file has a short license summary, and "Help caption" lists videos that need subtitles.
 
 ## Configuration
 
@@ -115,6 +117,9 @@ All in `config.py`; every value that matters can be set through an environment v
 - Search says a document matches but not on which page.
 - The audio language filter uses the files' language statements. With "Word pronunciations" chosen it uses the `Lingua Libre pronunciation-<code>` category instead, so the two can give different totals for one language.
 - The "Music" and "Spoken Wikipedia" kinds hold only what Commons has put in those category trees.
+- Images have no language filter, because few files say which language a map or diagram is in.
+- The image shape and license filters, and sorting by size or usage, work on results after they arrive.
+- Previous and next in the image viewer cover the pictures already loaded in the grid.
 - The "has subtitles" filter checks the TimedText namespace once per video (cached 24 h), so a first uncached run of that filter takes several seconds. Each request checks one page of candidates, so a page can hold only a few results.
 - Runs on Toolforge at https://commons-hub.toolforge.org. Gunicorn does not run on Windows, so local testing uses Flask's own server.
 - Phabricator tickets T1, T8 (community post, CI/CD) are process tasks and are not code.
@@ -125,9 +130,10 @@ All in `config.py`; every value that matters can be set through an environment v
 app.py              WSGI entry (create_app, security headers)
 config.py
 services/commons_api.py   Action API client, SDC/Wikidata, derivatives, SRT→VTT
-services/media_search.py  Search, filtering and details shared by documents and audio
+services/media_search.py  Search, filtering and details shared by documents, audio and images
 services/documents.py     PDF and DjVu search, details, Wikisource links
 services/audio.py         Audio search, playable copies, pronunciation names
+services/images.py        Image search, thumbnail sizes, assessments
 services/cache.py         HybridCache (Redis + cachetools.TTLCache)
 routes/api.py, views.py
 templates/, static/{css,js,i18n}

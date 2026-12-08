@@ -1,5 +1,5 @@
 /* Commons Hub: the filtered result list and the dialog address handling that the
- * documents and audio views share. No dependencies. */
+ * documents, audio and images views share. No dependencies. */
 window.CVEMediaList = function (api, opts) {
   "use strict";
 
@@ -27,11 +27,13 @@ window.CVEMediaList = function (api, opts) {
 
   function syncControls() {
     var u = params(), lang = id("lang");
-    api.clear(lang);
-    lang.appendChild(h("option", { value: "", text: t("any") }));
-    api.boot.languages.forEach(function (l) {
-      lang.appendChild(h("option", { value: l.qid, text: l.label + " (" + l.code + ")" }));
-    });
+    if (lang) {                                   // images have no language filter
+      api.clear(lang);
+      lang.appendChild(h("option", { value: "", text: t("any") }));
+      api.boot.languages.forEach(function (l) {
+        lang.appendChild(h("option", { value: l.qid, text: l.label + " (" + l.code + ")" }));
+      });
+    }
     opts.fields.forEach(function (k) {
       var el = field(k);
       el.value = u.get(k) || (k === "sort" ? "relevance" : "");
@@ -82,7 +84,12 @@ window.CVEMediaList = function (api, opts) {
       .then(api.okJson).then(function (d) {
         if (mine !== token) { return; }
         skeletons.forEach(function (n) { n.remove(); });
-        d.items.forEach(function (item) { grid.appendChild(h("li", {}, opts.card(item))); });
+        d.items.forEach(function (item) {
+          var li = h("li", {}, opts.card(item));
+          if (opts.decorate) { opts.decorate(li, item); }
+          grid.appendChild(li);
+        });
+        if (opts.loaded) { opts.loaded(); }
         nextOffset = d.next_offset;
         if (d.notes.indexOf("lang_category_fallback") >= 0) { fallbackMode = true; }
         var shown = grid.children.length;
@@ -90,8 +97,10 @@ window.CVEMediaList = function (api, opts) {
         if (d.total_hits !== null && !filtered) {
           id("count").textContent = t("results_n", { n: d.total_hits.toLocaleString(api.boot.uiLang) });
         }
-        id("note").hidden = !(fallbackMode && shown);
-        id("note").textContent = t(opts.strings.fallback);
+        /* Say when the search was narrowed: a language category, or featured pictures only. */
+        var featured = d.notes.indexOf("featured_default") >= 0;
+        id("note").hidden = !((fallbackMode || featured) && shown);
+        id("note").textContent = fallbackMode ? t(opts.strings.fallback) : featured ? t(opts.strings.featured) : "";
         id("more").hidden = d.next_offset === null;
         if (!shown && d.next_offset === null) { showEmpty(); }
         api.announce(shown ? t(opts.strings.announce, { n: shown }) : t(opts.strings.empty));
@@ -143,7 +152,7 @@ window.CVEMediaList = function (api, opts) {
 
   function cleanUrl() {
     var url = new URL(location.href);
-    ["v", "d", "a", "page"].forEach(function (k) { url.searchParams.delete(k); });
+    ["v", "d", "a", "i", "page"].forEach(function (k) { url.searchParams.delete(k); });
     return url;
   }
 
@@ -157,6 +166,14 @@ window.CVEMediaList = function (api, opts) {
     var url = cleanUrl();
     url.searchParams.set(opts.dialog.param, name);
     history.pushState(null, "", url.pathname + url.search);
+    show(name);
+  }
+
+  /* Move to another file without adding to history, so Back still closes the dialog. */
+  function swap(name) {
+    var url = cleanUrl();
+    url.searchParams.set(opts.dialog.param, name);
+    history.replaceState(null, "", url.pathname + url.search);
     show(name);
   }
 
@@ -194,7 +211,7 @@ window.CVEMediaList = function (api, opts) {
   });
 
   return {
-    route: route, search: search, open: open, syncDialog: syncDialog, href: href,
+    route: route, search: search, open: open, swap: swap, syncDialog: syncDialog, href: href,
     isOpen: function (name) { return openName === name; }
   };
 };

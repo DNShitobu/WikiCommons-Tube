@@ -512,3 +512,71 @@ def test_audio_routes():
     assert client.get("/api/audio/" + FakeAudio.NAME.replace(" ", "%20")).status_code == 200
     assert client.get("/api/audio/Photo.jpg").status_code == 404
     assert client.get("/api/audio/a.ogg%7Cb.ogg").status_code == 400
+
+
+# ---------------------------------------------------------------- images
+class FakeImages(CommonsClient):
+    THUMB = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Hill.jpg/500px-Hill.jpg?utm_source=x"
+
+    def __init__(self):
+        super().__init__(Config, HybridCache("", "i_"))
+        self.queries = []
+
+    def commons(self, **p):
+        if p.get("list") == "search":
+            self.queries.append(p["srsearch"])
+            return {"query": {"search": [{"title": "File:Hill.jpg"}, {"title": "File:Book.djvu"}]}}
+        if p.get("prop") == "imageinfo":
+            return {"query": {"pages": [{"title": title, "pageid": i + 1, "imageinfo": [{
+                "mime": "image/vnd.djvu" if title.endswith(".djvu") else "image/jpeg",
+                "width": 2000, "height": 3000, "thumburl": self.THUMB,
+                "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Hill.jpg",
+                "extmetadata": {"Assessments": {"value": "quality|featured|potd"},
+                                "DateTimeOriginal": {"value": "<b onclick=x>2020</b>"},
+                                "LicenseShortName": {"value": "CC BY 4.0"}}}]}
+                for i, title in enumerate(p["titles"].split("|"))]}}
+        if p.get("prop") == "globalusage":
+            return {"query": {"pages": [{}]}}
+        return {}
+
+    def enrich(self, items, ui_lang="en"):
+        pass
+
+
+def test_image_results_offer_only_copies_that_exist():
+    from services.images import ImageSearch
+
+    res = ImageSearch(FakeImages()).search({})
+    assert len(res["items"]) == 1                      # the DjVu book is not an image
+    item = res["items"][0]
+    assert item["orientation"] == "portrait" and item["taken"] == "2020"
+    assert item["assessments"] == ["featured", "quality"]
+    # 2000 pixels wide: nothing wider is offered, and the query string is dropped.
+    assert [d["width"] for d in item["downloads"]] == [500, 960, 1920]
+    assert item["view"].endswith("/1280px-Hill.jpg") and item["large"] == item["url"]
+
+
+def test_image_query_and_featured_default():
+    from services.images import ImageSearch, thumb_template
+
+    images = ImageSearch(FakeImages())
+    assert images.build_query({}) == "filetype:bitmap|drawing haswbstatement:P6731=Q63348049"
+    assert images.build_query({"q": "hill"}) == "filetype:bitmap|drawing hill"
+    assert images.build_query({"format": ["svg"], "quality": "valued", "size": "huge"}) == (
+        "filemime:image/svg+xml haswbstatement:P6731=Q63348040 filew:>3999")
+    assert images.build_query({"sort": "newest"}) == "filetype:bitmap|drawing"
+    assert images.search({})["notes"] == ["featured_default"]
+    assert images.search({"q": "hill"})["notes"] == []
+    assert thumb_template("https://upload.wikimedia.org/wikipedia/commons/a/ab/Tiny.jpg") == ""
+
+
+def test_image_routes():
+    fake = FakeImages()
+    client = create_app(client=fake).test_client()
+    assert client.get("/images").status_code == 200
+    r = client.get("/api/images?quality=bogus&size=x&orientation=landscape&lang_qid=Q32238")
+    assert r.status_code == 200 and r.json["items"] == []          # the only file is portrait
+    assert "P407" not in fake.queries[-1]
+    assert client.get("/api/image/Hill.jpg").status_code == 200
+    assert client.get("/api/image/Book.djvu").status_code == 404
+    assert client.get("/api/image/a.jpg%7Cb.jpg").status_code == 400

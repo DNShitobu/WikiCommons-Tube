@@ -16,6 +16,7 @@ def _pick_ui_lang():
 @bp.get("/search")
 @bp.get("/documents")
 @bp.get("/audio")
+@bp.get("/images")
 @bp.get("/category")
 @bp.get("/about")
 @bp.get("/reuse")

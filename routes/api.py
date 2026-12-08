@@ -7,6 +7,8 @@ from services.audio import KINDS, LENGTHS, AudioSearch
 from services.commons_api import (LANG_RE, QID_RE, UpstreamBusy, UpstreamError, normalize_filename,
                                   valid_title)
 from services.documents import FORMATS, PAGE_BUCKETS, DocumentSearch
+from services.images import FORMATS as IMAGE_FORMATS
+from services.images import ORIENTATIONS, QUALITIES, SIZES, ImageSearch
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -16,6 +18,7 @@ RES = {"sd", "hd", "fhd", "4k"}
 LICENSES = {"cc0", "cc-by", "cc-by-sa"}
 DOCUMENT_SORTS = {"relevance", "newest", "pages", "usage", "random"}
 AUDIO_SORTS = {"relevance", "newest", "duration", "usage", "random"}
+IMAGE_SORTS = {"relevance", "newest", "largest", "usage", "random"}
 
 
 def _csv(name, allowed):
@@ -103,7 +106,7 @@ def video(filename):
 
 
 def _media_params(sorts):
-    """What document and audio search have in common."""
+    """What document, audio and image search have in common."""
     p = parse_params()
     sort = request.args.get("sort")
     return {
@@ -123,6 +126,16 @@ def parse_audio_params():
     kind = request.args.get("kind", "")
     return dict(_media_params(AUDIO_SORTS), kind=kind if kind in KINDS else "",
                 length=_csv("length", LENGTHS))
+
+
+def parse_image_params():
+    p = _media_params(IMAGE_SORTS)
+    del p["lang_qid"], p["fallback"]          # pictures have no language filter
+    quality, size = request.args.get("quality", ""), request.args.get("size", "")
+    return dict(p, format=_csv("format", IMAGE_FORMATS),
+                quality=quality if quality in QUALITIES else "",
+                size=size if size in SIZES else "",
+                orientation=_csv("orientation", ORIENTATIONS))
 
 
 def _media_detail(search, filename):
@@ -153,6 +166,16 @@ def audio():
 @bp.get("/audio/<path:filename>")
 def audio_file(filename):
     return _media_detail(AudioSearch(_client()), filename)
+
+
+@bp.get("/images")
+def images():
+    return _json(ImageSearch(_client()).search(parse_image_params()))
+
+
+@bp.get("/image/<path:filename>")
+def image(filename):
+    return _media_detail(ImageSearch(_client()), filename)
 
 
 @bp.get("/shelves/<shelf_id>")

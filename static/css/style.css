@@ -365,3 +365,33 @@ dialog.sheet { width: min(640px, 100vw); max-height: 100vh; padding: 0; border: 
 /* Eight guide entries no longer fit short screens. */
 .guide { overflow-y: auto; }
 .guide__item { flex: 0 0 auto; }
+
+/* Images: rows that fill the width, each tile as wide as its shape asks. */
+.pic-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; --row: 210px; }
+.pic-grid > li { flex: var(--ratio, 1) 1 calc(var(--ratio, 1) * var(--row)); min-width: 0; height: var(--row); }
+.pic-grid::after { content: ""; flex: 1000000 0 0; }
+.pic-grid > li.skeleton { border-radius: 8px; background: linear-gradient(90deg, #eaecf0, #f8f9fa, #eaecf0); background-size: 200% 100%; animation: sk 1.2s infinite; }
+.pic { all: unset; cursor: pointer; position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 8px; background: #f1f1f1; }
+.pic:focus-visible { outline: 2px solid var(--color-progressive); outline-offset: 2px; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic--whole img { object-fit: contain; }
+.pic__badge { inset-inline-start: 8px; inset-block-start: 8px; }
+.pic__caption { position: absolute; inset-inline: 0; inset-block-end: 0; padding: 20px 8px 6px; background: linear-gradient(transparent, rgba(0,0,0,.8)); color: #fff; opacity: 0; transition: opacity .15s; }
+.pic:hover .pic__caption, .pic:focus-visible .pic__caption { opacity: 1; }
+.pic__title, .pic__meta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pic__title { font-size: .875rem; font-weight: 700; }
+.pic__meta { font-size: .75rem; }
+@media (max-width: 599px) { .pic-grid { --row: 130px; gap: 4px; } }
+
+/* Image viewer: laid out like the document reader, on a dark stage. */
+dialog#img-dialog { width: 100vw; max-width: 1800px; height: 100vh; max-height: 100vh; padding: 0; border: 0; background: #fff; overflow: auto; }
+.iv__steps { display: inline-flex; gap: var(--spacing-100); align-items: center; }
+.iv__steps[hidden] { display: none; }
+.iv__stage { background: #181818; }
+.iv__stage .dd__status { color: #ddd; }
+.iv__stage img { box-shadow: none; background: repeating-conic-gradient(#fff 0 25%, #e8e8e8 0 50%) 0 0 / 20px 20px; }
+.iv__stage.is-zoomed img { width: auto; max-width: none; max-height: none; }
+#iv-snippet { width: 100%; margin-block: var(--spacing-100); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--font-size-small); resize: vertical; }
+#img-dialog.is-missing .dd__nav, #img-dialog.is-missing .dd__sheet, #img-dialog.is-missing .dd__info { display: none; }
+#img-dialog.is-missing .pd__title { margin: 56px 16px 32px; }
+[dir="rtl"] #iv-title { padding-left: 48px; }

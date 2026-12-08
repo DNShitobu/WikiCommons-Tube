@@ -1,4 +1,4 @@
-"""What document and audio search share: query building, details, filtering and paging.
+"""What document, audio and image search share: query building, details, filtering and paging.
 
 A subclass says which files it covers and how to describe one.
 """
@@ -47,6 +47,7 @@ class MediaSearch:
     INFO_PARAMS = {}
     SORT_FIELDS = {}                # sort name -> item field, largest first
     FILTERS = {}                    # request parameter -> item value it must match
+    ENRICH_RESULTS = True           # look up languages and depicts for the list, not only for details
 
     def __init__(self, client):
         self.client = client
@@ -62,6 +63,10 @@ class MediaSearch:
     def fallback_category(self, p):
         """Category to try when no file states the chosen language ("" for none)."""
         return ""
+
+    def initial_notes(self, p):
+        """Anything the page should say about how the search was narrowed."""
+        return []
 
     def accepts(self, raw):
         raise NotImplementedError
@@ -171,7 +176,7 @@ class MediaSearch:
             return hit
 
         p = dict(p)
-        notes = []
+        notes = list(self.initial_notes(p))
         page_size = p.get("limit") or self.cfg.PAGE_SIZE
         offset = int(p.get("offset") or 0)
         has_filters = any(p.get(name) for name in self.FILTERS)
@@ -206,7 +211,8 @@ class MediaSearch:
                     item["match"] = snippet_parts(snippet) if p.get("q") else []
                     batch.append(item)
             batch = [item for item in batch if self._keep(item, p)]
-            self.client.enrich(batch, p.get("ui_lang", "en"))
+            if self.ENRICH_RESULTS:
+                self.client.enrich(batch, p.get("ui_lang", "en"))
             collected.extend(batch)
 
         if sort in self.SORT_FIELDS:
