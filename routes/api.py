@@ -154,5 +154,8 @@ def subtitles(filename, lang):
 @bp.get("/health")
 def health():
     cache = current_app.extensions["cve_cache"]
-    cache.get("health-probe")  # touches redis so .backend is accurate
-    return _json({"status": "ok", "cache": cache.backend}, max_age=0)
+    payload = {"status": "ok"}
+    if current_app.config["ENV"] != "production":    # do not describe the setup to strangers
+        cache.get("health-probe")  # touches redis so .backend is accurate
+        payload["cache"] = cache.backend
+    return _json(payload, max_age=0)

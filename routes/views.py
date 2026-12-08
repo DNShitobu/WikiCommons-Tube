@@ -34,6 +34,18 @@ def index():
     return render_template("index.html", lang=lang, dir=ui["dir"], boot=boot)
 
 
+SECURITY_TXT = """Contact: https://github.com/DNShitobu/WikiCommons-Tube/issues
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en
+Policy: https://github.com/DNShitobu/WikiCommons-Tube/blob/main/CONTRIBUTING.md#report-a-problem
+"""
+
+
+@bp.get("/.well-known/security.txt")
+def security_txt():
+    return SECURITY_TXT, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @bp.get("/healthz")
 def healthz():
     return "ok"

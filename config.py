@@ -21,7 +21,7 @@ class Config:
     USER_AGENT = os.environ.get(
         "USER_AGENT",
         "CommonsHub/1.1 (https://commons-hub.toolforge.org/; "
-        "dev@toolforge.org) Python/3.13",
+        "https://github.com/DNShitobu/WikiCommons-Tube) Python/3.13",
     )
 
     COMMONS_API = os.environ.get("COMMONS_API", "https://commons.wikimedia.org/w/api.php")
@@ -38,6 +38,8 @@ class Config:
     # secret. Without it Redis is not used (memory cache only).
     CACHE_SECRET = os.environ.get("CACHE_SECRET", "")
     MAX_CONTENT_LENGTH = 16 * 1024
+    # Memory cache limit per process, measured as stored JSON (real memory use is a few times higher).
+    CACHE_MAX_BYTES = _int("CACHE_MAX_BYTES", 16 * 1024 * 1024)
 
     # Cache lifetimes (seconds)
     TTL_SEARCH = _int("TTL_SEARCH", 3600)          # 1 hour

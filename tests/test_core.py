@@ -194,10 +194,11 @@ def test_cache_rejects_tampered_redis_values():
     from services.cache import HybridCache
 
     cache = HybridCache("redis://localhost:1/0", secret="s3cret")
-    packed = cache._pack("cve_k", {"a": 1})
+    packed = cache._pack("cve_k", {"a": 1}, 60)
     assert cache._unpack("cve_k", packed) == {"a": 1}
     assert cache._unpack("cve_other", packed) is None
-    assert cache._unpack("cve_k", packed.replace(b"1", b"2")) is None
+    assert cache._unpack("cve_k", packed.replace(b'"a": 1', b'"a": 2')) is None
+    assert cache._unpack("cve_k", cache._pack("cve_k", {"a": 1}, -1)) is None      # replayed after expiry
     assert HybridCache("redis://localhost:1/0")._redis_url is None
 
 
@@ -272,3 +273,27 @@ def test_only_videos_are_accepted():
     assert is_video({"mediatype": "VIDEO", "mime": "application/ogg"})
     assert not is_video({"mediatype": "BITMAP", "mime": "image/jpeg"})
     assert not is_video({"mediatype": "AUDIO", "mime": "application/ogg"})
+
+
+def test_memory_cache_is_bounded_by_size():
+    cache = HybridCache(max_bytes=8000)
+    for i in range(100):
+        cache.set("k%d" % i, "x" * 500, 60)
+    cache.set("huge", "x" * 5000, 60)
+    assert cache._mem.currsize <= 8000
+    assert cache.get("huge") is None and cache.get("k99") == "x" * 500
+
+
+def test_escaped_tags_do_not_come_back():
+    assert strip_html("&lt;img src=x onerror=alert(1)&gt;hi") == "hi"
+    assert strip_html("&lt;&lt;b&gt;img src=x&gt;ok") == "ok"
+    assert strip_html("5 &lt; 6 and 7 &gt; 2") == "5 < 6 and 7 > 2"
+
+
+def test_health_hides_setup_and_security_txt_exists():
+    app = create_app()
+    app.config["ENV"] = "production"
+    client = app.test_client()
+    assert client.get("/api/health").json == {"status": "ok"}
+    r = client.get("/.well-known/security.txt")
+    assert r.status_code == 200 and b"Contact:" in r.data and b"Expires:" in r.data

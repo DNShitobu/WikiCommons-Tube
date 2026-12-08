@@ -9,18 +9,22 @@ import time
 from cachetools import TTLCache
 
 _MAX_TTL = 8 * 86400
+log = logging.getLogger(__name__)
 
 
 class HybridCache:
     RETRY_AFTER = 60  # seconds before trying a dead Redis again
 
-    def __init__(self, redis_url=None, prefix="cve_", maxsize=4000, secret=""):
+    def __init__(self, redis_url=None, prefix="cve_", max_bytes=16 * 1024 * 1024, secret=""):
         if redis_url and not secret:
-            logging.getLogger(__name__).warning("CACHE_SECRET is not set: Redis disabled, using memory cache.")
+            log.warning("CACHE_SECRET is not set: Redis disabled, using memory cache.")
             redis_url = None
         self._secret = (secret or "").encode()
         self.prefix = prefix
-        self._mem = TTLCache(maxsize=maxsize, ttl=_MAX_TTL)
+        # Bounded by the size of what is stored, not by the number of entries, so that
+        # large junk entries cannot grow memory without limit.
+        self._max_entry = max_bytes // 8
+        self._mem = TTLCache(maxsize=max_bytes, ttl=_MAX_TTL, getsizeof=lambda entry: entry[2])
         self._lock = threading.Lock()
         self._redis_url = redis_url
         self._redis = None
@@ -40,7 +44,8 @@ class HybridCache:
                 )
                 self._redis.ping()
                 self.backend = "redis"
-            except Exception:
+            except Exception as exc:
+                log.warning("Redis unavailable (%s): using the memory cache.", type(exc).__name__)
                 self._mark_down()
                 return None
         return self._redis
@@ -54,16 +59,20 @@ class HybridCache:
     def _sign(self, key, payload):
         return hmac.new(self._secret, key.encode() + b"\0" + payload, hashlib.sha256).hexdigest().encode()
 
-    def _pack(self, key, value):
-        payload = json.dumps(value).encode()
+    def _pack(self, key, value, ttl):
+        # The expiry is inside the signature, so an old value written back later is refused.
+        payload = json.dumps({"e": time.time() + ttl, "v": value}).encode()
         return self._sign(key, payload) + b"." + payload
 
     def _unpack(self, key, raw):
-        """Return the value only if we signed it for this key; otherwise None."""
+        """Return the value only if we signed it for this key and it has not expired."""
         sig, _, payload = raw.partition(b".")
         if not hmac.compare_digest(sig, self._sign(key, payload)):
             return None
-        return json.loads(payload)
+        entry = json.loads(payload)
+        if not isinstance(entry, dict) or entry.get("e", 0) <= time.time():
+            return None
+        return entry.get("v")
 
     # -- api --------------------------------------------------------------
     def get(self, key):
@@ -89,11 +98,15 @@ class HybridCache:
         client = self._client()
         if client is not None:
             try:
-                client.setex(full, ttl, self._pack(full, value))
+                client.setex(full, ttl, self._pack(full, value, ttl))
             except Exception:
                 self._mark_down()
+        size = len(full) + len(json.dumps(value))
         with self._lock:
-            self._mem[full] = (time.time() + ttl, value)
+            if size <= self._max_entry:
+                self._mem[full] = (time.time() + ttl, value, size)
+            else:
+                self._mem.pop(full, None)
 
     def get_or_set(self, key, ttl, factory):
         hit = self.get(key)

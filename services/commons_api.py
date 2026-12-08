@@ -44,12 +44,20 @@ TRANSCODE_CHAIN = ["720p.vp9.webm", "480p.vp9.webm", "360p.webm", "1080p.vp9.web
 PLAYABLE_MIMES = ("video/webm", "video/mp4")
 
 
+_TAG_SHAPE = re.compile(r"</?[A-Za-z!][^<>]*>")
+
+
 def strip_html(value):
     """Sanitise with bleach (no tags allowed), then unescape for textContent use."""
     if not value:
         return ""
     cleaned = bleach.clean(str(value), tags=[], attributes={}, strip=True)
     text = htmllib.unescape(cleaned)
+    # Unescaping can turn "&lt;img&gt;" back into a tag. The page shows this as text, but
+    # drop it anyway in case it is ever used another way. "a < b > c" is left alone.
+    found = 1
+    while found:
+        text, found = _TAG_SHAPE.subn("", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -691,7 +699,7 @@ class CommonsClient:
                 cont = {"cmcontinue": data["continue"]["cmcontinue"]}
             else:
                 break
-        self.cache.set(key, names, self.cfg.TTL_CATEGORY)
+        self.cache.set(key, names, self.cfg.TTL_CATEGORY if names else 600)
         return names
 
     def subcategory_details(self, category):
@@ -715,7 +723,7 @@ class CommonsClient:
                 break
             cont = dict(data["continue"])
         out = sorted(rows.values(), key=lambda r: (-r["files"], -r["subcats"], r["name"]))
-        self.cache.set(key, out, self.cfg.TTL_CATEGORY)
+        self.cache.set(key, out, self.cfg.TTL_CATEGORY if out else 600)
         return out
 
     def existing_categories(self, names):
@@ -749,7 +757,7 @@ class CommonsClient:
                             cllimit=50, clshow="!hidden")
         pages = data.get("query", {}).get("pages", [])
         names = [c["title"].split(":", 1)[1] for c in (pages[0].get("categories") or [])] if pages else []
-        self.cache.set(key, names, self.cfg.TTL_CATEGORY)
+        self.cache.set(key, names, self.cfg.TTL_CATEGORY if names else 600)
         return names
 
     def crawl_categories(self, root, depth):
@@ -857,7 +865,8 @@ class CommonsClient:
             "fetches": fetches,
         }
         if not random_sort:
-            self.cache.set(key, result, self.cfg.TTL_SEARCH)
+            # Empty answers are cheap to ask for again and easy to create in bulk: keep them briefly.
+            self.cache.set(key, result, self.cfg.TTL_SEARCH if result["items"] else 300)
         return result
 
     def _filter(self, items, p, lang_code_only):

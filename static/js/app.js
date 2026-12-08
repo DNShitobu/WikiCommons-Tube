@@ -581,10 +581,15 @@
   /* ------------------------------------------------------------ reuse list */
   var REUSE_KEY = "cve-reuse", REUSE_MAX = 100;
   function isHttps(u) { return typeof u === "string" && u.indexOf("https://") === 0; }
+  function onHost(u, hosts) {
+    if (!isHttps(u)) { return false; }
+    try { return hosts.indexOf(new URL(u).hostname) >= 0; } catch (e) { return false; }
+  }
+  var MEDIA = ["upload.wikimedia.org", "thumb.wikimedia.org"], PAGES = ["commons.wikimedia.org"];
   /* Storage can be edited by hand or by an old version, so check each entry before using it. */
   function validEntry(v) {
     return !!v && typeof v.name === "string" && !!v.license && typeof v.license.name === "string" &&
-      isHttps(v.page_url) && isHttps(v.thumb) && isHttps(v.src) && (!v.license.url || isHttps(v.license.url));
+      onHost(v.page_url, PAGES) && onHost(v.thumb, MEDIA) && onHost(v.src, MEDIA) && (!v.poster || onHost(v.poster, MEDIA)) && (!v.license.url || isHttps(v.license.url));
   }
   var reuseMemory = null;
   function reuseList() {

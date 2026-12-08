@@ -69,7 +69,7 @@ The python webservice imports `app` from `~/www/python/src/app.py`, which this r
 
 ### Redis
 
-In production the app tries the shared Toolforge Redis (`TOOL_REDIS_URI`, which Toolforge sets) and falls back to memory if it is unreachable. Override with `REDIS_URL`. Check which backend is live at `/api/health`.
+In production the app tries the shared Toolforge Redis (`TOOL_REDIS_URI`, which Toolforge sets) and falls back to memory if it is unreachable. Override with `REDIS_URL`. If Redis cannot be reached the log says so (`toolforge webservice buildservice logs`). Outside production, `/api/health` also names the backend in use.
 
 ## Security
 
@@ -91,7 +91,7 @@ The header and tab icon use the Wikimedia Commons logo, loaded from upload.wikim
 
 ## Configuration
 
-All in `config.py`; every value that matters can be set through an environment variable: `USER_AGENT`, `REDIS_URL`, `REDIS_KEY_PREFIX`, `TTL_SEARCH` (3600), `TTL_SUBTITLES` (86400), `PAGE_SIZE` (24), `MAX_DEEP_CATEGORIES` (20), `UPSTREAM_CONCURRENCY` (4), `UPSTREAM_TIMEOUT` (10), `UPSTREAM_BURST` (200), `UPSTREAM_RATE` (10), `REQUEST_DEADLINE` (25), `BREAKER_THRESHOLD` (6), `BREAKER_SECONDS` (20).
+All in `config.py`; every value that matters can be set through an environment variable: `USER_AGENT`, `REDIS_URL`, `REDIS_KEY_PREFIX`, `TTL_SEARCH` (3600), `TTL_SUBTITLES` (86400), `PAGE_SIZE` (24), `MAX_DEEP_CATEGORIES` (20), `UPSTREAM_CONCURRENCY` (4), `UPSTREAM_TIMEOUT` (10), `UPSTREAM_BURST` (200), `UPSTREAM_RATE` (10), `REQUEST_DEADLINE` (25), `BREAKER_THRESHOLD` (6), `BREAKER_SECONDS` (20), `CACHE_MAX_BYTES` (16 MiB per process).
 
 ## Where this differs from the PRD, and why
 
@@ -108,7 +108,7 @@ All in `config.py`; every value that matters can be set through an environment v
 
 - The Dagbani preset returns no results today: no videos carry P407=Q32238 and `Category:Videos in Dagbani` does not exist yet. The empty state is the correct output.
 - The "has subtitles" filter checks the TimedText namespace once per video (cached 24 h), so a first uncached run of that filter takes several seconds. Each request checks one page of candidates, so a page can hold only a few results.
-- Not yet run on Toolforge itself or under Gunicorn (Windows dev machine). The 25 unit tests and a live browser run against the Commons API pass locally.
+- Runs on Toolforge at https://commons-hub.toolforge.org. Gunicorn does not run on Windows, so local testing uses Flask's own server.
 - Phabricator tickets T1, T8 (community post, CI/CD) are process tasks and are not code.
 
 ## Layout

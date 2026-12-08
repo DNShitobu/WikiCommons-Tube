@@ -25,7 +25,8 @@ def create_app(config_object=Config, client=None):
     redis_url = app.config["REDIS_URL"]
     if not redis_url and app.config["ENV"] == "production":
         redis_url = app.config["TOOLFORGE_REDIS_URL"]
-    cache = HybridCache(redis_url, app.config["REDIS_KEY_PREFIX"], secret=app.config["CACHE_SECRET"])
+    cache = HybridCache(redis_url, app.config["REDIS_KEY_PREFIX"], secret=app.config["CACHE_SECRET"],
+                        max_bytes=app.config["CACHE_MAX_BYTES"])
     app.extensions["cve_cache"] = cache
     app.extensions["cve_client"] = client or CommonsClient(app.config, cache)
 
