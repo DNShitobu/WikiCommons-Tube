@@ -343,3 +343,25 @@ dialog#doc-dialog { width: 100vw; max-width: 1800px; height: 100vh; max-height: 
 @media (max-width: 1000px) { .dd__body { grid-template-columns: 1fr; padding: 8px; } }
 /* The close button is on the left in right-to-left pages, even beside a left-to-right title. */
 [dir="rtl"] #dd-title { padding-left: 48px; }
+
+/* Audio */
+.media-count { font-size: var(--font-size-large); margin: var(--spacing-150) 0 var(--spacing-100); }
+.au-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 900px; }
+.au { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: 6px 16px; align-items: center; padding: 10px 14px; border: 1px solid var(--yt-line); border-radius: 12px; }
+.au__open { all: unset; cursor: pointer; display: block; min-width: 0; border-radius: 6px; }
+.au__open:focus-visible { outline: 2px solid var(--color-progressive); outline-offset: 2px; }
+.au__open .card__title { margin: 0; }
+.au__open:hover .card__title { color: var(--color-progressive); }
+.au audio, #ad-audio { width: 100%; }
+.au .doc__match { grid-column: 1 / -1; }
+.au.skeleton { height: 76px; border: 0; background: linear-gradient(90deg, #eaecf0, #f8f9fa, #eaecf0); background-size: 200% 100%; animation: sk 1.2s infinite; }
+@media (max-width: 699px) { .au { grid-template-columns: 1fr; } }
+dialog.sheet { width: min(640px, 100vw); max-height: 100vh; padding: 0; border: 0; border-radius: 12px; background: #fff; overflow: auto; }
+.ad__body { padding: 12px 20px 20px; }
+#ad-snippet { width: 100%; margin-block: var(--spacing-100); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--font-size-small); resize: vertical; }
+#au-dialog.is-missing #ad-audio, #au-dialog.is-missing .pd__info { display: none; }
+[dir="rtl"] #ad-title { padding-left: 48px; }
+.card__thumb--audio { display: grid; place-items: center; color: #fff; font-size: 2rem; }
+/* Eight guide entries no longer fit short screens. */
+.guide { overflow-y: auto; }
+.guide__item { flex: 0 0 auto; }

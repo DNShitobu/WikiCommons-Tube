@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Commons Hub{% endblock %}</title>
-  <meta name="description" content="Open-source portal for finding video, PDF and DjVu files on Wikimedia Commons, with filters for length, license and language.">
+  <meta name="description" content="Open-source portal for finding video, audio, PDF and DjVu files on Wikimedia Commons, with filters for length, license and language.">
   <link rel="icon" href="https://upload.wikimedia.org/wikipedia/commons/4/4a/Commons-logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-wikimedia-ui.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -14,7 +14,9 @@
   {% block body %}{% endblock %}
   <script type="application/json" id="cve-config">{{ boot|tojson }}</script>
   <script src="{{ url_for('static', filename='js/player.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/medialist.js') }}"></script>
   <script src="{{ url_for('static', filename='js/documents.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/audio.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

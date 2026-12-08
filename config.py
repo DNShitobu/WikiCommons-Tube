@@ -20,7 +20,7 @@ class Config:
     # Wikimedia User-Agent policy: tool name/version, URL and contact info.
     USER_AGENT = os.environ.get(
         "USER_AGENT",
-        "CommonsHub/3.0 (https://commons-hub.toolforge.org/; "
+        "CommonsHub/4.0 (https://commons-hub.toolforge.org/; "
         "https://github.com/DNShitobu/WikiCommons-Tube) Python/3.13",
     )
 
@@ -79,24 +79,25 @@ class Config:
         {"id": "languages", "category": "Videos by language"},
     ]
 
-    # Language scope presets: Wikidata QID, Wikimedia language code (P424).
+    # Language scope presets: Wikidata QID, Wikimedia language code (P424), and the ISO 639-3
+    # code that Lingua Libre uses in its category names.
     LANGUAGES = [
-        {"qid": "Q1860", "code": "en", "label": "English"},
-        {"qid": "Q150", "code": "fr", "label": "French"},
-        {"qid": "Q1321", "code": "es", "label": "Spanish"},
-        {"qid": "Q188", "code": "de", "label": "German"},
-        {"qid": "Q5146", "code": "pt", "label": "Portuguese"},
-        {"qid": "Q13955", "code": "ar", "label": "Arabic"},
-        {"qid": "Q9168", "code": "fa", "label": "Persian"},
-        {"qid": "Q5287", "code": "ja", "label": "Japanese"},
-        {"qid": "Q1571", "code": "mr", "label": "Marathi"},
-        {"qid": "Q9027", "code": "sv", "label": "Swedish"},
-        {"qid": "Q8752", "code": "eu", "label": "Basque"},
-        {"qid": "Q7838", "code": "sw", "label": "Swahili"},
-        {"qid": "Q56475", "code": "ha", "label": "Hausa"},
-        {"qid": "Q34311", "code": "yo", "label": "Yoruba"},
-        {"qid": "Q36850", "code": "tw", "label": "Twi"},
-        {"qid": "Q32238", "code": "dag", "label": "Dagbani"},
+        {"qid": "Q1860", "code": "en", "iso3": "eng", "label": "English"},
+        {"qid": "Q150", "code": "fr", "iso3": "fra", "label": "French"},
+        {"qid": "Q1321", "code": "es", "iso3": "spa", "label": "Spanish"},
+        {"qid": "Q188", "code": "de", "iso3": "deu", "label": "German"},
+        {"qid": "Q5146", "code": "pt", "iso3": "por", "label": "Portuguese"},
+        {"qid": "Q13955", "code": "ar", "iso3": "ara", "label": "Arabic"},
+        {"qid": "Q9168", "code": "fa", "iso3": "fas", "label": "Persian"},
+        {"qid": "Q5287", "code": "ja", "iso3": "jpn", "label": "Japanese"},
+        {"qid": "Q1571", "code": "mr", "iso3": "mar", "label": "Marathi"},
+        {"qid": "Q9027", "code": "sv", "iso3": "swe", "label": "Swedish"},
+        {"qid": "Q8752", "code": "eu", "iso3": "eus", "label": "Basque"},
+        {"qid": "Q7838", "code": "sw", "iso3": "swa", "label": "Swahili"},
+        {"qid": "Q56475", "code": "ha", "iso3": "hau", "label": "Hausa"},
+        {"qid": "Q34311", "code": "yo", "iso3": "yor", "label": "Yoruba"},
+        {"qid": "Q36850", "code": "tw", "iso3": "twi", "label": "Twi"},
+        {"qid": "Q32238", "code": "dag", "iso3": "dag", "label": "Dagbani"},
     ]
     UI_LANGUAGES = [
         {"code": "en", "name": "English", "dir": "ltr"},

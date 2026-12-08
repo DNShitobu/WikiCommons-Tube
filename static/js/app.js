@@ -132,6 +132,7 @@
     if (path === "/about") { return t("about"); }
     if (path === "/reuse") { return t("nav_reuse"); }
     if (path === "/documents") { return new URLSearchParams(location.search).get("q") || t("nav_documents"); }
+    if (path === "/audio") { return new URLSearchParams(location.search).get("q") || t("nav_audio"); }
     if (path === "/category") { return state.category || t("nav_categories"); }
     if (path === "/search") { return state.q || t("results"); }
     return "";
@@ -139,7 +140,7 @@
   function setTitle(part) { document.title = part ? part + " · " + t("app_name") : t("app_name"); }
 
   /* --------------------------------------------------------------- views */
-  var VIEWS = ["view-home", "view-results", "view-documents", "view-about", "view-reuse"];
+  var VIEWS = ["view-home", "view-results", "view-documents", "view-audio", "view-about", "view-reuse"];
   function show(id) { VIEWS.forEach(function (v) { $(v).hidden = v !== id; }); }
 
   function route() {
@@ -148,8 +149,9 @@
     var path = location.pathname;
     syncForm();
     setTitle(viewTitle());
-    syncSearchBox(path === "/documents");
+    syncSearchBox(path);
     if (path === "/documents") { show("view-documents"); CVEDocs.route(); }
+    else if (path === "/audio") { show("view-audio"); CVEAudio.route(); }
     else if (path === "/about") { show("view-about"); }
     else if (path === "/reuse") { show("view-reuse"); $("q").value = ""; renderReuse(); }
     else if (path === "/search" || path === "/category") {
@@ -166,16 +168,17 @@
     if (parsed.video) { openVideo(parsed.video, true); }
     else if ($("player-dialog").open) { closeDialog(true); }
     CVEDocs.syncReader();
+    CVEAudio.syncReader();
   }
 
   /* The header search box searches whichever kind of file is on screen. */
-  function syncSearchBox(documents) {
-    var q = $("q"), label = document.querySelector('label[for="q"]');
-    var place = documents ? "doc_search_placeholder" : "search_placeholder";
-    q.setAttribute("data-i18n-placeholder", place); q.placeholder = t(place);
-    label.setAttribute("data-i18n", documents ? "doc_search_label" : "search_label");
-    label.textContent = t(label.getAttribute("data-i18n"));
+  var SEARCH_TEXT = { "/documents": "doc_search", "/audio": "au_search" };
+  function syncSearchBox(path) {
+    var q = $("q"), label = document.querySelector('label[for="q"]'), kind = SEARCH_TEXT[path] || "search";
+    q.setAttribute("data-i18n-placeholder", kind + "_placeholder"); q.placeholder = t(kind + "_placeholder");
+    label.setAttribute("data-i18n", kind + "_label"); label.textContent = t(kind + "_label");
   }
+  function mediaModule(path) { return path === "/documents" ? CVEDocs : path === "/audio" ? CVEAudio : null; }
 
   /* ---------------------------------------------------------------- home */
   var homeRendered = false;
@@ -184,6 +187,7 @@
     homeRendered = true;
     var hubs = $("hubs"); clear(hubs);
     hubs.appendChild(h("li", {}, h("a", { href: "/documents", "data-nav": "1", text: t("doc_title") })));
+    hubs.appendChild(h("li", {}, h("a", { href: "/audio", "data-nav": "1", text: t("au_title") })));
     BOOT.hubs.forEach(function (hub) {
       var li = h("li", {}, h("a", { href: "/category?category=" + encodeURIComponent(hub.category), "data-nav": "1", text: t("hub_" + hub.id) }));
       hubs.appendChild(li);
@@ -595,12 +599,15 @@
 
   function buildSnippet(v, mode) {
     var author = v.author || "Unknown author", lic = v.license.name;
-    var doc = v.kind === "document";
+    var doc = v.kind === "document", sound = v.kind === "audio";
     if (mode === "wikitext") {
+      if (sound) { return "[[File:" + v.name + "]]"; }
       return "[[File:" + v.name + "|thumb|" + (doc ? "page=1|" : "") + wikiSafe(v.description || stripExt(v.name)) + "]]";
     }
     if (mode === "html") {
-      var media = doc
+      var media = sound
+        ? '  <audio controls preload="none">\n    <source src="' + esc(v.src) + '" type="' + esc(v.type) + '">\n  </audio>\n'
+        : doc
         ? '  <a href="' + esc(v.src) + '"><img src="' + esc(v.poster) + '" width="330" alt="' + esc(stripExt(v.name)) + '"></a>\n'
         : '  <video controls preload="none" width="640" poster="' + esc(v.poster) + '">\n' +
           '    <source src="' + esc(v.src) + '" type="' + esc(v.type) + '">\n  </video>\n';
@@ -623,7 +630,7 @@
   /* Storage can be edited by hand or by an old version, so check each entry before using it. */
   function validEntry(v) {
     return !!v && typeof v.name === "string" && !!v.license && typeof v.license.name === "string" &&
-      onHost(v.page_url, PAGES) && onHost(v.thumb, MEDIA) && onHost(v.src, MEDIA) && (!v.poster || onHost(v.poster, MEDIA)) && (!v.license.url || isHttps(v.license.url));
+      onHost(v.page_url, PAGES) && (v.kind === "audio" || onHost(v.thumb, MEDIA)) && onHost(v.src, MEDIA) && (!v.poster || onHost(v.poster, MEDIA)) && (!v.license.url || isHttps(v.license.url));
   }
   var reuseMemory = null;
   function reuseList() {
@@ -667,11 +674,13 @@
     clear(ul);
     list.forEach(function (v) {
       var open = h("button", { type: "button", class: "rel" },
-        h("span", { class: "card__thumb" }, h("img", { loading: "lazy", alt: "", src: v.thumb })),
+        v.kind === "audio" ? h("span", { class: "card__thumb card__thumb--audio", "aria-hidden": "true", text: "♪" })
+          : h("span", { class: "card__thumb" }, h("img", { loading: "lazy", alt: "", src: v.thumb })),
         h("span", { class: "card__text" }, h("span", { class: "card__title", dir: "auto", text: stripExt(v.name) }),
           h("span", { class: "card__meta", text: [v.author, v.license.name].filter(Boolean).join(" · ") })));
       open.addEventListener("click", function () {
         if (v.kind === "document") { CVEDocs.open(v.name); return; }
+        if (v.kind === "audio") { CVEAudio.open(v.name); return; }
         history.pushState(null, "", "/reuse?v=" + encodeURIComponent(v.name)); openVideo(v.name, false);
       });
       var drop = h("button", { type: "button", class: "cdx-button pill", text: t("reuse_remove"), "aria-label": t("reuse_remove") + ": " + stripExt(v.name) });
@@ -713,7 +722,7 @@
       history.pushState(null, "", u.pathname + u.search);
       route();
       window.scrollTo(0, 0);
-      var focusEl = !$("view-results").hidden ? $("results-title") : !$("view-documents").hidden ? $("doc-count") : $("main");
+      var focusEl = !$("view-results").hidden ? $("results-title") : !$("view-documents").hidden ? $("doc-count") : !$("view-audio").hidden ? $("au-count") : $("main");
       focusEl.focus({ preventScroll: true });
     });
     window.addEventListener("popstate", route);
@@ -721,7 +730,8 @@
     $("search-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var q = $("q").value.trim();
-      if (location.pathname === "/documents") { CVEDocs.search(q); return; }
+      var media = mediaModule(location.pathname);
+      if (media) { media.search(q); return; }
       var keep = location.pathname === "/category" ? state : blank();
       var s = Object.assign(blank(), keep, { q: q });
       if (location.pathname !== "/category") { s.category = ""; s.trail = []; }
@@ -754,8 +764,8 @@
     $("retry").addEventListener("click", function () { loadResults(false); });
 
     $("ui-lang").addEventListener("change", function () {
-      /* Document filters live only in the address, so keep it as it is there. */
-      var cur = location.pathname === "/documents" ? location.pathname + location.search : pageUrl();
+      /* Document and audio filters live only in the address, so keep it as it is there. */
+      var cur = mediaModule(location.pathname) ? location.pathname + location.search : pageUrl();
       setUiLang($("ui-lang").value, true).then(function () {
         homeRendered = false;
         clear($("lang-qid")); clear($("caption-lang"));
@@ -813,11 +823,13 @@
 
   /* ----------------------------------------------------------------- init */
   function init() {
-    CVEDocs.init({
+    var helpers = {
       boot: BOOT, $: $, h: h, clear: clear, t: t, announce: announce, okJson: okJson, skeleton: skeleton,
       fmtSize: fmtSize, fmtDate: fmtDate, stripExt: stripExt, setTitle: setTitle, viewTitle: viewTitle,
       fact: fact, buildSnippet: buildSnippet, showRights: showRights, inReuse: inReuse, toggleEntry: toggleEntry
-    });
+    };
+    CVEDocs.init(helpers);
+    CVEAudio.init(helpers);
     var saved = null;
     try { saved = localStorage.getItem("cve-ui"); } catch (e) { /* ignore */ }
     var want = new URLSearchParams(location.search).get("ui") ||

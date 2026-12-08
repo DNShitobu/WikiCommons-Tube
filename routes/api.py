@@ -3,6 +3,7 @@ import re
 
 from flask import Blueprint, Response, current_app, jsonify, request
 
+from services.audio import KINDS, LENGTHS, AudioSearch
 from services.commons_api import (LANG_RE, QID_RE, UpstreamBusy, UpstreamError, normalize_filename,
                                   valid_title)
 from services.documents import FORMATS, PAGE_BUCKETS, DocumentSearch
@@ -14,6 +15,7 @@ DURATIONS = {"short", "medium", "long", "feature"}
 RES = {"sd", "hd", "fhd", "4k"}
 LICENSES = {"cc0", "cc-by", "cc-by-sa"}
 DOCUMENT_SORTS = {"relevance", "newest", "pages", "usage", "random"}
+AUDIO_SORTS = {"relevance", "newest", "duration", "usage", "random"}
 
 
 def _csv(name, allowed):
@@ -100,17 +102,37 @@ def video(filename):
     return _json(detail, max_age=600)
 
 
-def parse_document_params():
+def _media_params(sorts):
+    """What document and audio search have in common."""
     p = parse_params()
     sort = request.args.get("sort")
     return {
         "q": p["q"], "category": p["category"], "license": p["license"],
         "lang_qid": p["lang_qid"], "ui_lang": p["ui_lang"], "offset": p["offset"],
-        "format": _csv("format", FORMATS),
-        "pages": _csv("pages", PAGE_BUCKETS),
         "fallback": request.args.get("fallback") == "1",
-        "sort": sort if sort in DOCUMENT_SORTS else "relevance",
+        "sort": sort if sort in sorts else "relevance",
     }
+
+
+def parse_document_params():
+    return dict(_media_params(DOCUMENT_SORTS),
+                format=_csv("format", FORMATS), pages=_csv("pages", PAGE_BUCKETS))
+
+
+def parse_audio_params():
+    kind = request.args.get("kind", "")
+    return dict(_media_params(AUDIO_SORTS), kind=kind if kind in KINDS else "",
+                length=_csv("length", LENGTHS))
+
+
+def _media_detail(search, filename):
+    if not valid_title(normalize_filename(filename)):
+        return _json({"error": "bad_title"}, 400, 0)
+    ui = request.args.get("ui_lang", "en")
+    detail = search.detail(filename, ui if LANG_RE.match(ui) else "en")
+    if not detail:
+        return _json({"error": "not_found"}, 404, 0)
+    return _json(detail, max_age=600)
 
 
 @bp.get("/documents")
@@ -120,13 +142,17 @@ def documents():
 
 @bp.get("/document/<path:filename>")
 def document(filename):
-    if not valid_title(normalize_filename(filename)):
-        return _json({"error": "bad_title"}, 400, 0)
-    ui = request.args.get("ui_lang", "en")
-    detail = DocumentSearch(_client()).detail(filename, ui if LANG_RE.match(ui) else "en")
-    if not detail:
-        return _json({"error": "not_found"}, 404, 0)
-    return _json(detail, max_age=600)
+    return _media_detail(DocumentSearch(_client()), filename)
+
+
+@bp.get("/audio")
+def audio():
+    return _json(AudioSearch(_client()).search(parse_audio_params()))
+
+
+@bp.get("/audio/<path:filename>")
+def audio_file(filename):
+    return _media_detail(AudioSearch(_client()), filename)
 
 
 @bp.get("/shelves/<shelf_id>")

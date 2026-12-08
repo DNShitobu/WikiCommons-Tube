@@ -435,3 +435,80 @@ def test_video_language_falls_back_to_the_category():
     res = c.get_videos({"lang_qid": "Q150"})
     assert c.queries[-1] == 'filetype:video deepcategory:"Videos in French"'
     assert res["items"] and res["total_hits"] == 1 and res["notes"] == ["lang_category_fallback"]
+
+
+# ---------------------------------------------------------------- audio
+class FakeAudio(CommonsClient):
+    NAME = "LL-Q32238 (dag)-Ama-kuli-gbal.wav"
+
+    def __init__(self, hits=None):
+        super().__init__(Config, HybridCache("", "a_"))
+        self.queries = []
+        self.hits = hits if hits is not None else lambda query: ["File:" + self.NAME, "File:Photo.jpg"]
+
+    def commons(self, **p):
+        if p.get("list") == "search":
+            self.queries.append(p["srsearch"])
+            return {"query": {"search": [{"title": t} for t in self.hits(p["srsearch"])]}}
+        if p.get("prop") == "videoinfo":
+            host = "https://upload.wikimedia.org/a/"
+            return {"query": {"pages": [{"title": title, "pageid": i + 1, "videoinfo": [{
+                "mediatype": "BITMAP" if title.endswith(".jpg") else "AUDIO",
+                "mime": "audio/wav", "duration": 1.4, "url": host + "x.wav",
+                "derivatives": [{"src": host + "x.ogg", "type": 'audio/ogg; codecs="vorbis"', "transcodekey": "ogg"},
+                                {"src": host + "x.mp3", "type": "audio/mpeg", "transcodekey": "mp3"},
+                                {"src": "https://evil.example/x.mp3", "type": "audio/mpeg"}],
+                "extmetadata": {"Artist": {"value": "<ul><li>Speaker: Ama</li><li>Recorder: B</li></ul>"},
+                                "LicenseShortName": {"value": "CC BY-SA 4.0"}}}]}
+                for i, title in enumerate(p["titles"].split("|"))]}}
+        if p.get("prop") == "globalusage":
+            return {"query": {"pages": [{}]}}
+        return {}
+
+    def enrich(self, items, ui_lang="en"):
+        pass
+
+
+def test_audio_results_show_the_word_and_speaker_and_play_mp3_first():
+    from services.audio import AudioSearch
+
+    res = AudioSearch(FakeAudio()).search({})
+    assert len(res["items"]) == 1                      # the photo is left out
+    item = res["items"][0]
+    assert item["label"] == "kuli-gbal" and item["author"] == "Ama" and item["pronunciation"]
+    assert [s["type"] for s in item["sources"]] == ["audio/mpeg", "audio/ogg", "audio/wav"]
+    assert all(s["url"].startswith("https://upload.wikimedia.org/") for s in item["sources"])
+    assert item["length_bucket"] == "clip"
+
+
+def test_audio_query_by_kind_and_language():
+    from services.audio import AudioSearch, build_audio_sources, length_bucket
+
+    audio = AudioSearch(FakeAudio())
+    assert audio.build_query({"lang_qid": "Q32238"}) == "filetype:audio haswbstatement:P407=Q32238"
+    assert audio.build_query({"kind": "pronunciation", "lang_qid": "Q32238"}) == (
+        'filetype:audio deepcategory:"Lingua Libre pronunciation-dag"')
+    assert audio.build_query({"kind": "music", "q": "drum"}) == 'filetype:audio deepcategory:"Audio files of music" drum'
+    assert [length_bucket(n) for n in (1, 10, 59, 60, 300)] == ["clip", "short", "short", "medium", "long"]
+    # MIDI cannot be played as uploaded, only through its transcodes.
+    assert build_audio_sources({"mime": "audio/midi", "url": "https://upload.wikimedia.org/a.mid"}) == []
+
+
+def test_audio_language_falls_back_to_pronunciations():
+    from services.audio import AudioSearch
+
+    fake = FakeAudio(lambda query: ["File:" + FakeAudio.NAME] if "deepcategory" in query else [])
+    res = AudioSearch(fake).search({"lang_qid": "Q56475"})
+    assert fake.queries[-1] == 'filetype:audio deepcategory:"Lingua Libre pronunciation-hau"'
+    assert res["notes"] == ["lang_category_fallback"] and res["items"]
+    assert all(lang.get("iso3") for lang in Config.LANGUAGES)
+
+
+def test_audio_routes():
+    client = create_app(client=FakeAudio()).test_client()
+    assert client.get("/audio").status_code == 200
+    r = client.get("/api/audio?kind=bogus&length=clip,huge&sort=pages")
+    assert r.status_code == 200 and r.json["items"][0]["label"] == "kuli-gbal"
+    assert client.get("/api/audio/" + FakeAudio.NAME.replace(" ", "%20")).status_code == 200
+    assert client.get("/api/audio/Photo.jpg").status_code == 404
+    assert client.get("/api/audio/a.ogg%7Cb.ogg").status_code == 400
