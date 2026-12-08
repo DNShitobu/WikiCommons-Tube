@@ -90,7 +90,7 @@ If you add or upgrade a dependency, pin the exact version in `requirements.txt` 
 
 1. Fork the repository and create a branch.
 2. Make one change per pull request.
-3. Run the tests.
+3. Run the tests. GitHub runs them again on your pull request, along with a check of the dependencies for known vulnerabilities.
 4. Open a pull request against `main`. Say what changed, why, and how you checked it. A screenshot helps for visual changes.
 
 Never commit passwords, tokens, SSH keys or `.env` files.

@@ -20,7 +20,7 @@ class Config:
     # Wikimedia User-Agent policy: tool name/version, URL and contact info.
     USER_AGENT = os.environ.get(
         "USER_AGENT",
-        "CommonsHub/1.1 (https://commons-hub.toolforge.org/; "
+        "CommonsHub/2.0 (https://commons-hub.toolforge.org/; "
         "https://github.com/DNShitobu/WikiCommons-Tube) Python/3.13",
     )
 

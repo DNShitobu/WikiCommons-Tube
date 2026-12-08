@@ -55,7 +55,6 @@
         BOOT.uiLang = meta.code;
         document.documentElement.lang = meta.code;
         document.documentElement.dir = meta.dir;
-        document.title = t("app_name");
         applyI18n();
         if (persist) { try { localStorage.setItem("cve-ui", meta.code); } catch (e) { /* ignore */ } }
       });
@@ -126,6 +125,18 @@
     route();
   }
 
+  /* --------------------------------------------------------------- titles */
+  /* Name the current view in the tab title and in the results page heading (WCAG 2.4.2, 1.3.1). */
+  function viewTitle() {
+    var path = location.pathname;
+    if (path === "/about") { return t("about"); }
+    if (path === "/reuse") { return t("nav_reuse"); }
+    if (path === "/category") { return state.category || t("nav_categories"); }
+    if (path === "/search") { return state.q || t("results"); }
+    return "";
+  }
+  function setTitle(part) { document.title = part ? part + " · " + t("app_name") : t("app_name"); }
+
   /* --------------------------------------------------------------- views */
   var VIEWS = ["view-home", "view-results", "view-about", "view-reuse"];
   function show(id) { VIEWS.forEach(function (v) { $(v).hidden = v !== id; }); }
@@ -135,10 +146,12 @@
     state = parsed.state;
     var path = location.pathname;
     syncForm();
-    if (path === "/about") { show("view-about"); document.title = t("about") + " · " + t("app_name"); }
-    else if (path === "/reuse") { show("view-reuse"); $("q").value = ""; renderReuse(); document.title = t("nav_reuse") + " · " + t("app_name"); }
+    setTitle(viewTitle());
+    if (path === "/about") { show("view-about"); }
+    else if (path === "/reuse") { show("view-reuse"); $("q").value = ""; renderReuse(); }
     else if (path === "/search" || path === "/category") {
       show("view-results");
+      $("view-title").textContent = viewTitle();
       $("q").value = state.q;
       renderCategoryPanel();
       loadResults(true);
@@ -219,7 +232,9 @@
     it.depicts.slice(0, 2).forEach(function (d) { chips.appendChild(h("span", { class: "chip chip--depicts", text: d.label })); });
     if (it.usage) { chips.appendChild(h("span", { class: "chip", text: t("used_n", { n: it.usage }) })); }
 
-    var btn = h("button", { type: "button", class: "card__btn", "aria-label": stripExt(it.name) + ", " + fmtDur(it.duration) },
+    /* The label replaces the button's content for screen readers, so it carries all of it. */
+    var label = [stripExt(it.name), fmtDur(it.duration), meta1, meta2].filter(Boolean).join(", ");
+    var btn = h("button", { type: "button", class: "card__btn", "aria-label": label },
       thumb, h("span", { class: "card__info" },
         h("span", { class: "card__avatar", "aria-hidden": "true", text: initial }),
         h("span", { class: "card__text" },
@@ -475,6 +490,7 @@
       if (dlg.dataset.name !== name) { return; }
       currentDetail = d;
       $("pd-title").textContent = stripExt(d.name);
+      setTitle(stripExt(d.name));
       fillDialog(d);
       loadRelated(d, name);
       CVEPlayer.load(d, { off: t("off"), noPlayable: t("no_playable") });
@@ -486,7 +502,7 @@
     CVEPlayer.stop();
     dlg.dataset.name = "";
     if (dlg.open) { dlg.close(); }
-    if (!fromRoute) { history.replaceState(null, "", pageUrl()); }
+    if (!fromRoute) { history.replaceState(null, "", pageUrl()); setTitle(viewTitle()); }
   }
 
   function fact(dl, k, v, href) {
@@ -729,11 +745,29 @@
     dlg.addEventListener("click", function (e) { if (e.target === dlg) { closeDialog(false); } });
     dlg.addEventListener("keydown", function (e) { CVEPlayer.onKey(e); });
     $("cap-add-lang").addEventListener("change", updateCapLink);
-    document.querySelectorAll(".tab").forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        snipMode = tab.dataset.snip;
-        document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", x === tab ? "true" : "false"); });
-        updateSnippet();
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+    function selectTab(tab) {
+      snipMode = tab.dataset.snip;
+      tabs.forEach(function (x) {
+        x.setAttribute("aria-selected", x === tab ? "true" : "false");
+        x.tabIndex = x === tab ? 0 : -1;
+      });
+      $("snippet-panel").setAttribute("aria-labelledby", tab.id);
+      updateSnippet();
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener("click", function () { selectTab(tab); });
+      /* Arrow keys move between tabs, mirrored in right-to-left layouts. */
+      tab.addEventListener("keydown", function (e) {
+        var step = document.documentElement.dir === "rtl" ? -1 : 1, n = tabs.length, to = null;
+        if (e.key === "ArrowRight") { to = (i + step + n) % n; }
+        else if (e.key === "ArrowLeft") { to = (i - step + n) % n; }
+        else if (e.key === "Home") { to = 0; }
+        else if (e.key === "End") { to = n - 1; }
+        if (to === null) { return; }
+        e.preventDefault();
+        selectTab(tabs[to]);
+        tabs[to].focus();
       });
     });
     $("copy").addEventListener("click", copySnippet);

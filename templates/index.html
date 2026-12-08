@@ -50,6 +50,7 @@
 
   <!-- Search / category results -->
   <section id="view-results" hidden>
+    <h1 id="view-title" class="visually-hidden" dir="auto"></h1>
     <div class="container results-layout">
       <aside class="filters" id="filters-panel" hidden aria-labelledby="filters-title">
         <div class="filters__head">
@@ -231,11 +232,13 @@
         </div>
         <h3 data-i18n="attribution">Attribution &amp; embed</h3>
         <div class="tabs" role="tablist">
-          <button role="tab" type="button" class="tab" data-snip="wikitext" aria-selected="true">Wikitext</button>
-          <button role="tab" type="button" class="tab" data-snip="html" aria-selected="false">HTML5</button>
-          <button role="tab" type="button" class="tab" data-snip="plain" aria-selected="false" data-i18n="plain">Plain text</button>
+          <button role="tab" type="button" class="tab" id="tab-wikitext" aria-controls="snippet-panel" data-snip="wikitext" aria-selected="true">Wikitext</button>
+          <button role="tab" type="button" class="tab" id="tab-html" aria-controls="snippet-panel" data-snip="html" aria-selected="false" tabindex="-1">HTML5</button>
+          <button role="tab" type="button" class="tab" id="tab-plain" aria-controls="snippet-panel" data-snip="plain" aria-selected="false" tabindex="-1" data-i18n="plain">Plain text</button>
         </div>
-        <textarea id="snippet" class="cdx-text-input" rows="6" readonly aria-label="Snippet"></textarea>
+        <div id="snippet-panel" role="tabpanel" aria-labelledby="tab-wikitext">
+          <textarea id="snippet" class="cdx-text-input" rows="6" readonly aria-label="Snippet"></textarea>
+        </div>
         <div class="snip-actions">
           <button type="button" id="copy" class="cdx-button cdx-button--primary" data-i18n="copy">Copy</button>
           <a id="pd-page" class="cdx-button" target="_blank" rel="noopener" data-i18n="file_page">File page on Commons</a>

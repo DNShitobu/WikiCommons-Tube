@@ -35,7 +35,7 @@ Create the tool at https://toolsadmin.wikimedia.org/ first (name it `commons-hub
 ssh <user>@login.toolforge.org
 become commons-hub
 
-toolforge envvars create USER_AGENT "CommonsHub/1.1 (https://commons-hub.toolforge.org/; <your contact email or wiki user page>)"
+toolforge envvars create USER_AGENT "CommonsHub/2.0 (https://commons-hub.toolforge.org/; <your contact email or wiki user page>)"
 python3 -c "import secrets; print(secrets.token_hex(12), end='')" | toolforge envvars create REDIS_KEY_PREFIX
 toolforge envvars create FLASK_ENV production
 python3 -c "import secrets; print(secrets.token_hex(32), end='')" | toolforge envvars create CACHE_SECRET   # required for Redis, see Security
