@@ -51,12 +51,19 @@ python3 -c "import secrets; print(secrets.token_hex(32), end='')" | toolforge en
 ```bash
 toolforge build start https://github.com/DNShitobu/WikiCommons-Tube
 toolforge build show          # repeat until the status is ok
-toolforge webservice buildservice start --mount=none
+toolforge jobs run --webservice --image tool-commons-hub/tool-commons-hub:latest --mount none --cpu 0.5 --mem 512Mi --health-check-http /healthz
 ```
 
-Logs: `toolforge webservice buildservice logs -f`. After pushing changes, run the build again and then `toolforge webservice buildservice restart`.
+This runs the site as a [Toolforge job](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Running_jobs) named `webservice`, which replaces `toolforge webservice`. A tool that still runs the old way needs `toolforge webservice stop` first.
+
+- Status: `toolforge jobs show webservice`
+- Logs: `toolforge jobs logs webservice -f`
+- After pushing changes: run the build again, then `toolforge jobs restart webservice`
+- Back to the old way: `toolforge jobs delete webservice`, then `toolforge webservice buildservice start --mount=none`
 
 ### Option B: python3.13 webservice (as in the PRD)
+
+This uses the older `webservice` command, which Toolforge says it will deprecate.
 
 ```bash
 mkdir -p ~/www/python && cd ~/www/python
@@ -74,7 +81,7 @@ The python webservice imports `app` from `~/www/python/src/app.py`, which this r
 
 ### Redis
 
-In production the app tries the shared Toolforge Redis (`TOOL_REDIS_URI`, which Toolforge sets) and falls back to memory if it is unreachable. Override with `REDIS_URL`. If Redis cannot be reached the log says so (`toolforge webservice buildservice logs`). Outside production, `/api/health` also names the backend in use.
+In production the app tries the shared Toolforge Redis (`TOOL_REDIS_URI`, which Toolforge sets) and falls back to memory if it is unreachable. Override with `REDIS_URL`. If Redis cannot be reached the log says so (`toolforge jobs logs webservice`). Outside production, `/api/health` also names the backend in use.
 
 ## Security
 
