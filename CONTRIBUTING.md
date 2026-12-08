@@ -1,6 +1,6 @@
 # Contributing to Commons Hub
 
-You're welcome to fix bugs, improve the interface, translate it or add features. Commons Hub starts with video, and it is meant to grow into other things you can do with Wikimedia Commons.
+You're welcome to fix bugs, improve the interface, translate it or add features. Commons Hub covers video and documents (PDF and DjVu), and it is meant to grow into other things you can do with Wikimedia Commons.
 
 For anything large, open an [issue](https://github.com/DNShitobu/WikiCommons-Tube/issues) first and describe what you want to build, so you don't spend time on something that won't fit.
 
@@ -49,6 +49,8 @@ There are no automated tests for the browser code. If you change it, try your ch
 | `app.py` | app setup and security headers |
 | `config.py` | settings, home page shelves, hubs and language lists |
 | `services/commons_api.py` | everything that talks to Wikimedia |
+| `services/documents.py` | PDF and DjVu search and details |
+| `static/js/documents.js` | the documents view and page reader |
 | `services/cache.py` | memory and Redis cache |
 | `routes/` | API endpoints and page routes |
 | `templates/`, `static/` | HTML, JavaScript, CSS and translations |
@@ -70,7 +72,7 @@ python -c "import json; load = lambda c: json.load(open('static/i18n/' + c + '.j
 
 Corrections to the existing translations are welcome too.
 
-The languages in the video language filter are a separate list, `LANGUAGES` in `config.py`. Each entry needs the language's Wikidata Q-ID and its Wikimedia language code.
+The languages in the video and document language filters are a separate list, `LANGUAGES` in `config.py`. Each entry needs the language's Wikidata Q-ID and its Wikimedia language code.
 
 ## Rules for code changes
 
@@ -105,4 +107,4 @@ For a security problem, don't post the details publicly. Open an issue that only
 
 Commons Hub is released under the [MIT License](LICENSE). By sending a contribution you agree that it is released under the same license. Don't copy in code whose license doesn't allow that.
 
-Videos and metadata from Commons keep their own licenses, and the Wikimedia Commons logo is a Wikimedia Foundation trademark that the MIT License does not cover.
+Videos, documents and metadata from Commons keep their own licenses, and the Wikimedia Commons logo is a Wikimedia Foundation trademark that the MIT License does not cover.

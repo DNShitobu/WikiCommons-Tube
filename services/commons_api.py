@@ -834,6 +834,7 @@ class CommonsClient:
                 if label:       # SDC has no hits: fall back to Videos_in_<Language>
                     p["_lang_fallback"] = "Videos in " + label
                     notes.append("lang_category_fallback")
+                    total, more = None, True       # the empty answer must not end the loop
                     continue
             fetches += 1
             offset += len(titles)

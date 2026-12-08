@@ -297,3 +297,141 @@ def test_health_hides_setup_and_security_txt_exists():
     assert client.get("/api/health").json == {"status": "ok"}
     r = client.get("/.well-known/security.txt")
     assert r.status_code == 200 and b"Contact:" in r.data and b"Expires:" in r.data
+
+
+# ---------------------------------------------------------------- documents
+class FakeCommons(CommonsClient):
+    """Answers the Action API calls document search makes."""
+
+    def __init__(self, hits=None):
+        super().__init__(Config, HybridCache("", "d_"))
+        self.queries = []
+        self.hits = hits if hits is not None else lambda query: ["File:Book.djvu", "File:Photo.jpg"]
+
+    def commons(self, **p):
+        if p.get("list") == "search":
+            self.queries.append(p["srsearch"])
+            rows = [{"title": t, "snippet": 'a <span class="searchmatch">frog</span> &lt;b&gt;x'}
+                    for t in self.hits(p["srsearch"])]
+            return {"query": {"search": rows, "searchinfo": {"totalhits": len(rows)}}}
+        if p.get("prop") == "imageinfo":
+            pages = []
+            for i, title in enumerate(p["titles"].split("|")):
+                djvu, photo = title.endswith(".djvu"), title.endswith(".jpg")
+                name = title[5:]
+                pages.append({"title": title, "pageid": i + 1, "imageinfo": [{
+                    "mime": "image/jpeg" if photo else "image/vnd.djvu" if djvu else "application/pdf",
+                    "pagecount": 162, "size": 10,
+                    "thumburl": "https://thumb.wikimedia.org/a/%s/page1-330px-%s.jpg" % (name, name),
+                    "url": "https://upload.wikimedia.org/a/" + name,
+                    "extmetadata": {"LicenseShortName": {"value": "Public domain"},
+                                    "Artist": {"value": "<b onclick=x>Jane</b>"}}}]})
+            return {"query": {"pages": pages}}
+        if p.get("prop") == "globalusage":
+            return {"query": {"pages": [{"globalusage": [
+                {"wiki": "en.wikisource.org", "title": "Page:Book.djvu/1",
+                 "url": "https://en.wikisource.org/wiki/Page:Book.djvu/1"},
+                {"wiki": "en.wikisource.org", "title": "Index:Book.djvu",
+                 "url": "https://en.wikisource.org/wiki/Index:Book.djvu"},
+                {"wiki": "fr.wikisource.org", "title": "Livre:Book.djvu", "url": "https://evil.example/x"}]}]}}
+        return {}
+
+    def enrich(self, items, ui_lang="en"):
+        pass
+
+
+def test_document_search_keeps_only_documents_and_marks_matches():
+    from services.documents import DocumentSearch
+
+    fake = FakeCommons()
+    res = DocumentSearch(fake).search({"q": "frog"})
+    assert fake.queries == ["filetype:office frog"]
+    assert [i["name"] for i in res["items"]] == ["Book.djvu"]
+    item = res["items"][0]
+    assert item["format"] == "djvu" and item["pages"] == 162 and item["pages_bucket"] == "long"
+    assert item["author"] == "Jane" and item["license"]["key"] == "cc0"
+    assert "/page{page}-{width}px-Book.djvu.jpg" in item["page_template"]
+    assert {"t": "frog", "hit": True} in item["match"]
+    assert all("<" not in part["t"] for part in item["match"])
+
+
+def test_snippets_drop_template_residue_but_keep_words():
+    from services.documents import snippet_parts
+
+    parts = snippet_parts('0falsefalse true story of <span class="searchmatch">frogs</span> truetrue')
+    text = "".join(p["t"] for p in parts)
+    assert "falsefalse" not in text and "truetrue" not in text and "true story of frogs" in text
+    assert snippet_parts("no highlight here") == []
+
+
+def test_document_query_filters_and_quoting():
+    from services.documents import DocumentSearch
+
+    docs = DocumentSearch(FakeCommons())
+    assert docs.build_query({"format": ["pdf"]}) == "filemime:application/pdf"
+    assert docs.build_query({"format": ["pdf", "djvu"]}) == "filetype:office"
+    q = docs.build_query({"lang_qid": "Q150", "category": 'A" | x', "q": "insource:/a+/"})
+    assert "haswbstatement:P407=Q150" in q and q.count('"') == 2 and "insource:/" not in q
+
+
+def test_document_language_falls_back_to_the_djvu_category():
+    from services.documents import DocumentSearch
+
+    fake = FakeCommons(lambda query: ["File:Book.djvu"] if "deepcategory" in query else [])
+    res = DocumentSearch(fake).search({"lang_qid": "Q150"})
+    assert fake.queries[-1] == 'filetype:office deepcategory:"DjVu files in French"'
+    assert res["notes"] == ["lang_category_fallback"] and res["items"]
+
+
+def test_document_filters_on_length_and_license():
+    from services.documents import DocumentSearch, page_bucket
+
+    assert [page_bucket(n) for n in (1, 10, 11, 50, 51, 200, 201)] == [
+        "short", "short", "medium", "medium", "long", "long", "book"]
+    docs = DocumentSearch(FakeCommons())
+    assert docs.search({"pages": ["book"]})["items"] == []
+    assert docs.search({"license": ["cc0"], "pages": ["long"]})["items"]
+
+
+def test_document_detail_links_wikisource_and_rejects_other_files():
+    from services.documents import DocumentSearch
+
+    docs = DocumentSearch(FakeCommons())
+    detail = docs.detail("Book.djvu")
+    assert detail["wikisource"] == [{"wiki": "en.wikisource.org", "index": True,
+                                     "url": "https://en.wikisource.org/wiki/Index:Book.djvu"}]
+    assert docs.detail("Photo.jpg") is None
+
+
+def test_document_routes():
+    client = create_app(client=FakeCommons()).test_client()
+    assert client.get("/documents").status_code == 200
+    r = client.get("/api/documents?q=frog&format=docx,djvu&pages=huge&sort=duration")
+    assert r.status_code == 200 and r.json["items"][0]["name"] == "Book.djvu"
+    assert client.get("/api/document/Book.djvu").status_code == 200
+    assert client.get("/api/document/Photo.jpg").status_code == 404
+    assert client.get("/api/document/a.pdf%7Cb.pdf").status_code == 400
+
+
+def test_interface_languages_have_the_same_strings():
+    import json
+
+    folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "i18n")
+    keys = {}
+    for code in ("en", "fr", "es", "ar"):
+        with open(os.path.join(folder, code + ".json"), encoding="utf-8") as handle:
+            keys[code] = set(json.load(handle))
+    assert keys["fr"] == keys["en"] and keys["es"] == keys["en"] and keys["ar"] == keys["en"]
+
+
+def test_video_language_falls_back_to_the_category():
+    class Empty(FakeClient):
+        def _search_page(self, query, offset, limit, sort):
+            self.queries.append(query)
+            return (["File:V1.webm"], 1, False) if "deepcategory" in query else ([], 0, False)
+
+    c = Empty()
+    c.queries = []
+    res = c.get_videos({"lang_qid": "Q150"})
+    assert c.queries[-1] == 'filetype:video deepcategory:"Videos in French"'
+    assert res["items"] and res["total_hits"] == 1 and res["notes"] == ["lang_category_fallback"]

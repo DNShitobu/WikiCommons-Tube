@@ -131,6 +131,7 @@
     var path = location.pathname;
     if (path === "/about") { return t("about"); }
     if (path === "/reuse") { return t("nav_reuse"); }
+    if (path === "/documents") { return new URLSearchParams(location.search).get("q") || t("nav_documents"); }
     if (path === "/category") { return state.category || t("nav_categories"); }
     if (path === "/search") { return state.q || t("results"); }
     return "";
@@ -138,7 +139,7 @@
   function setTitle(part) { document.title = part ? part + " · " + t("app_name") : t("app_name"); }
 
   /* --------------------------------------------------------------- views */
-  var VIEWS = ["view-home", "view-results", "view-about", "view-reuse"];
+  var VIEWS = ["view-home", "view-results", "view-documents", "view-about", "view-reuse"];
   function show(id) { VIEWS.forEach(function (v) { $(v).hidden = v !== id; }); }
 
   function route() {
@@ -147,7 +148,9 @@
     var path = location.pathname;
     syncForm();
     setTitle(viewTitle());
-    if (path === "/about") { show("view-about"); }
+    syncSearchBox(path === "/documents");
+    if (path === "/documents") { show("view-documents"); CVEDocs.route(); }
+    else if (path === "/about") { show("view-about"); }
     else if (path === "/reuse") { show("view-reuse"); $("q").value = ""; renderReuse(); }
     else if (path === "/search" || path === "/category") {
       show("view-results");
@@ -162,6 +165,16 @@
     }
     if (parsed.video) { openVideo(parsed.video, true); }
     else if ($("player-dialog").open) { closeDialog(true); }
+    CVEDocs.syncReader();
+  }
+
+  /* The header search box searches whichever kind of file is on screen. */
+  function syncSearchBox(documents) {
+    var q = $("q"), label = document.querySelector('label[for="q"]');
+    var place = documents ? "doc_search_placeholder" : "search_placeholder";
+    q.setAttribute("data-i18n-placeholder", place); q.placeholder = t(place);
+    label.setAttribute("data-i18n", documents ? "doc_search_label" : "search_label");
+    label.textContent = t(label.getAttribute("data-i18n"));
   }
 
   /* ---------------------------------------------------------------- home */
@@ -170,6 +183,7 @@
     if (homeRendered) { return; }
     homeRendered = true;
     var hubs = $("hubs"); clear(hubs);
+    hubs.appendChild(h("li", {}, h("a", { href: "/documents", "data-nav": "1", text: t("doc_title") })));
     BOOT.hubs.forEach(function (hub) {
       var li = h("li", {}, h("a", { href: "/category?category=" + encodeURIComponent(hub.category), "data-nav": "1", text: t("hub_" + hub.id) }));
       hubs.appendChild(li);
@@ -444,7 +458,7 @@
 
   function loadRelated(d, name) {
     var list = $("pd-related"); clear(list);
-    var generic = /files|uploaded|videos with|licen|^cc-|^pd|self-published|media|webm|ogv|mp4|featured|of the day|wikipedia|campaign|coordinates|competition|videos$/i;
+    var generic = /files|uploaded|videos with|licen|^cc-|^pd|self-published|media|webm|ogv|mp4|featured|of the day|wikipedia|campaign|coordinates|competition|\bvideos$/i;
     var cats = (d.categories || []).filter(function (c) { return !generic.test(c); }).slice(0, 3);
     for (var i = 0; i < 6; i++) { list.appendChild(h("li", { class: "related__sk" })); }
     function fetchFor(queue) {
@@ -570,7 +584,7 @@
     if (currentDetail) { $("snippet").value = buildSnippet(snapshot(currentDetail), snipMode); }
   }
 
-  /* The few fields needed to credit and embed a video; also what the reuse list stores. */
+  /* The few fields needed to credit and embed a file; also what the reuse list stores. */
   function snapshot(d) {
     var best = (d.sources || []).filter(function (s) { return !s.legacy; })[0];
     return { name: d.name, author: d.author || "", description: (d.description || "").slice(0, 100),
@@ -581,12 +595,16 @@
 
   function buildSnippet(v, mode) {
     var author = v.author || "Unknown author", lic = v.license.name;
+    var doc = v.kind === "document";
     if (mode === "wikitext") {
-      return "[[File:" + v.name + "|thumb|" + wikiSafe(v.description || stripExt(v.name)) + "]]";
+      return "[[File:" + v.name + "|thumb|" + (doc ? "page=1|" : "") + wikiSafe(v.description || stripExt(v.name)) + "]]";
     }
     if (mode === "html") {
-      return '<figure>\n  <video controls preload="none" width="640" poster="' + esc(v.poster) + '">\n' +
-             '    <source src="' + esc(v.src) + '" type="' + esc(v.type) + '">\n  </video>\n' +
+      var media = doc
+        ? '  <a href="' + esc(v.src) + '"><img src="' + esc(v.poster) + '" width="330" alt="' + esc(stripExt(v.name)) + '"></a>\n'
+        : '  <video controls preload="none" width="640" poster="' + esc(v.poster) + '">\n' +
+          '    <source src="' + esc(v.src) + '" type="' + esc(v.type) + '">\n  </video>\n';
+      return "<figure>\n" + media +
              "  <figcaption>" + esc(author) + ' / <a href="' + esc(v.page_url) + '">Wikimedia Commons</a>' +
              (lic ? " / " + (v.license.url ? '<a href="' + esc(v.license.url) + '">' + esc(lic) + "</a>" : esc(lic)) : "") +
              "</figcaption>\n</figure>";
@@ -632,10 +650,13 @@
   }
   function toggleSave() {
     if (!currentDetail || currentDetail.name !== $("player-dialog").dataset.name) { return; }
-    var list = reuseList(), name = currentDetail.name;
+    toggleEntry(snapshot(currentDetail)); updateSaveButton();
+  }
+  function toggleEntry(entry) {
+    var list = reuseList(), name = entry.name;
     var next = list.filter(function (v) { return v.name !== name; });
-    if (next.length === list.length) { next = list.concat([snapshot(currentDetail)]).slice(-REUSE_MAX); }
-    saveReuse(next); updateSaveButton(); renderReuse();
+    if (next.length === list.length) { next = list.concat([entry]).slice(-REUSE_MAX); }
+    saveReuse(next); renderReuse();
     announce(inReuse(name) ? t("reuse_added") : t("reuse_removed"));
   }
   function renderReuse() {
@@ -649,7 +670,10 @@
         h("span", { class: "card__thumb" }, h("img", { loading: "lazy", alt: "", src: v.thumb })),
         h("span", { class: "card__text" }, h("span", { class: "card__title", dir: "auto", text: stripExt(v.name) }),
           h("span", { class: "card__meta", text: [v.author, v.license.name].filter(Boolean).join(" · ") })));
-      open.addEventListener("click", function () { history.pushState(null, "", "/reuse?v=" + encodeURIComponent(v.name)); openVideo(v.name, false); });
+      open.addEventListener("click", function () {
+        if (v.kind === "document") { CVEDocs.open(v.name); return; }
+        history.pushState(null, "", "/reuse?v=" + encodeURIComponent(v.name)); openVideo(v.name, false);
+      });
       var drop = h("button", { type: "button", class: "cdx-button pill", text: t("reuse_remove"), "aria-label": t("reuse_remove") + ": " + stripExt(v.name) });
       drop.addEventListener("click", function () { saveReuse(reuseList().filter(function (x) { return x.name !== v.name; })); renderReuse(); });
       ul.appendChild(h("li", {}, open, drop));
@@ -659,10 +683,11 @@
   }
 
   /* What the license asks of someone reusing the file. A summary, not legal advice. */
-  function showRights(d) {
+  function showRights(d, el) {
     var key = d.license.key;
-    $("pd-rights").textContent = t(key === "cc0" ? "rights_pd" : key === "cc-by" ? "rights_by" : key === "cc-by-sa" ? "rights_bysa" : "rights_other");
-    $("pd-rights").className = "rights rights--" + (key === "other" ? "check" : "ok");
+    el = el || $("pd-rights");
+    el.textContent = t(key === "cc0" ? "rights_pd" : key === "cc-by" ? "rights_by" : key === "cc-by-sa" ? "rights_bysa" : "rights_other");
+    el.className = "rights rights--" + (key === "other" ? "check" : "ok");
   }
 
   function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -688,7 +713,7 @@
       history.pushState(null, "", u.pathname + u.search);
       route();
       window.scrollTo(0, 0);
-      var focusEl = !$("view-results").hidden ? $("results-title") : $("main");
+      var focusEl = !$("view-results").hidden ? $("results-title") : !$("view-documents").hidden ? $("doc-count") : $("main");
       focusEl.focus({ preventScroll: true });
     });
     window.addEventListener("popstate", route);
@@ -696,6 +721,7 @@
     $("search-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var q = $("q").value.trim();
+      if (location.pathname === "/documents") { CVEDocs.search(q); return; }
       var keep = location.pathname === "/category" ? state : blank();
       var s = Object.assign(blank(), keep, { q: q });
       if (location.pathname !== "/category") { s.category = ""; s.trail = []; }
@@ -728,7 +754,8 @@
     $("retry").addEventListener("click", function () { loadResults(false); });
 
     $("ui-lang").addEventListener("change", function () {
-      var cur = pageUrl();
+      /* Document filters live only in the address, so keep it as it is there. */
+      var cur = location.pathname === "/documents" ? location.pathname + location.search : pageUrl();
       setUiLang($("ui-lang").value, true).then(function () {
         homeRendered = false;
         clear($("lang-qid")); clear($("caption-lang"));
@@ -786,6 +813,11 @@
 
   /* ----------------------------------------------------------------- init */
   function init() {
+    CVEDocs.init({
+      boot: BOOT, $: $, h: h, clear: clear, t: t, announce: announce, okJson: okJson, skeleton: skeleton,
+      fmtSize: fmtSize, fmtDate: fmtDate, stripExt: stripExt, setTitle: setTitle, viewTitle: viewTitle,
+      fact: fact, buildSnippet: buildSnippet, showRights: showRights, inReuse: inReuse, toggleEntry: toggleEntry
+    });
     var saved = null;
     try { saved = localStorage.getItem("cve-ui"); } catch (e) { /* ignore */ }
     var want = new URLSearchParams(location.search).get("ui") ||

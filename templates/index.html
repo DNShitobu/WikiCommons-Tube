@@ -23,6 +23,7 @@
   <a href="/" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z"/></svg><span data-i18n="home">Home</span></a>
   <a href="/search?sort=random" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 9.2 3.4 2 2 3.4l7.2 7.2zM14.5 4l2.2 2.2L3 19.9 4.4 21.3 18.1 7.6 20.3 9.8V4zM14.8 13.4l-1.4 1.4 3.3 3.3L14.5 20H20v-5.5l-2.2 2.2z"/></svg><span data-i18n="nav_explore">Explore</span></a>
   <a href="/category?category=Videos" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h18v2H3z"/></svg><span data-i18n="nav_categories">Categories</span></a>
+  <a href="/documents" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.500V8h4.500zM8 12h8v2H8zm0 4h8v2H8z"/></svg><span data-i18n="nav_documents">Documents</span></a>
   <a href="/reuse" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H2v16h16v-2H4zm16-4H6v16h16V2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4z"/></svg><span data-i18n="nav_reuse">Reuse list</span><b id="reuse-count" class="guide__badge" hidden></b></a>
   <a href="/search?captions=needs&amp;sort=random" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1zm7 0h-1.500v-.5h-2v3h2V13H18v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1z"/></svg><span data-i18n="nav_caption">Help caption</span></a>
   <a href="/about" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg><span data-i18n="about">About</span></a>
@@ -144,12 +145,54 @@
     </div>
   </section>
 
+  <!-- Documents (PDF and DjVu) -->
+  <section id="view-documents" hidden>
+    <div class="container docs">
+      <h1 data-i18n="doc_title">Books and documents</h1>
+      <p class="muted" data-i18n="doc_intro">Search PDF and DjVu files on Wikimedia Commons, including the text inside them. Commons does not accept Word or plain text uploads.</p>
+      <ul id="doc-topics" class="chips" data-i18n-aria="doc_topics" aria-label="Starting points"></ul>
+      <p id="doc-scope" class="cat-hint" hidden><span id="doc-scope-text"></span> <a href="/documents" data-nav="1" data-i18n="doc_scope_clear">Search all documents</a></p>
+      <form id="doc-filters" class="doc-filters">
+        <label><span data-i18n="doc_format">Format</span>
+          <select name="format" class="cdx-select"><option value="" data-i18n="any">Any</option><option value="pdf">PDF</option><option value="djvu">DjVu</option></select></label>
+        <label><span data-i18n="doc_length">Length</span>
+          <select name="pages" class="cdx-select"><option value="" data-i18n="any">Any</option>
+            <option value="short" data-i18n="doc_p_short">1–10 pages</option><option value="medium" data-i18n="doc_p_medium">11–50 pages</option>
+            <option value="long" data-i18n="doc_p_long">51–200 pages</option><option value="book" data-i18n="doc_p_book">Over 200 pages</option></select></label>
+        <label><span data-i18n="f_license">License</span>
+          <select name="license" class="cdx-select"><option value="" data-i18n="any">Any</option>
+            <option value="cc0" data-i18n="l_cc0">CC0 / Public domain</option><option value="cc-by">CC BY</option><option value="cc-by-sa">CC BY-SA</option></select></label>
+        <label><span data-i18n="doc_language">Language</span>
+          <select name="lang_qid" id="doc-lang" class="cdx-select"></select></label>
+        <label><span data-i18n="sort_by">Sort by</span>
+          <select name="sort" class="cdx-select">
+            <option value="relevance" data-i18n="s_relevance">Relevance</option><option value="newest" data-i18n="s_newest">Newest uploads</option>
+            <option value="pages" data-i18n="doc_s_pages">Most pages</option><option value="usage" data-i18n="s_usage">Most used on Wikipedia</option>
+            <option value="random" data-i18n="s_random">Random (shuffle)</option></select></label>
+      </form>
+      <h2 id="doc-count" tabindex="-1"></h2>
+      <p id="doc-sort-note" class="muted" hidden data-i18n="doc_sort_note">Page and usage sorting applies to the documents loaded on screen.</p>
+      <p id="doc-note" class="cat-hint" hidden></p>
+      <ul id="doc-grid" class="doc-grid"></ul>
+      <div id="doc-empty" class="empty" hidden>
+        <h3 data-i18n="doc_empty">No documents found</h3>
+        <p data-i18n="empty_text">Try removing a filter or searching for something broader.</p>
+        <p id="doc-empty-lang" hidden><span data-i18n="doc_lang_hint">Few documents are labelled with a language.</span> <a id="doc-lang-search" data-nav="1" href="/documents"></a></p>
+      </div>
+      <div id="doc-error" class="error" hidden role="alert">
+        <p data-i18n="error_text">Wikimedia could not be reached. Please try again.</p>
+        <button type="button" id="doc-retry" class="cdx-button" data-i18n="retry">Retry</button>
+      </div>
+      <div class="more"><button type="button" id="doc-more" class="cdx-button cdx-button--primary" hidden data-i18n="load_more">Load more</button></div>
+    </div>
+  </section>
+
   <!-- Reuse list -->
   <section id="view-reuse" hidden>
     <div class="container reuse">
       <h1 data-i18n="nav_reuse">Reuse list</h1>
-      <p class="muted" data-i18n="reuse_intro">Collect videos for a project, then copy every credit at once. The list stays in this browser only.</p>
-      <p id="reuse-empty" class="cat-hint" hidden data-i18n="reuse_empty">Your list is empty. Open a video and choose “Add to reuse list”.</p>
+      <p class="muted" data-i18n="reuse_intro">Collect videos and documents for a project, then copy every credit at once. The list stays in this browser only.</p>
+      <p id="reuse-empty" class="cat-hint" hidden data-i18n="reuse_empty">Your list is empty. Open a video or document and choose “Add to reuse list”.</p>
       <div id="reuse-body" hidden>
         <p id="reuse-sa" class="warning" hidden data-i18n="reuse_sa">Some of these are ShareAlike: a remix that includes them must use the same license.</p>
         <ul id="reuse-items" class="reuse__items"></ul>
@@ -173,7 +216,7 @@
   <section id="view-about" hidden>
     <div class="container prose">
       <h1 data-i18n="about_title">About</h1>
-      <p data-i18n="about_1">Commons Hub is an open-source discovery layer for videos on Wikimedia Commons. It uses only public Wikimedia APIs, has no accounts and loads no third-party scripts, fonts or trackers.</p>
+      <p data-i18n="about_1">Commons Hub is an open-source discovery layer for videos and documents on Wikimedia Commons. It uses only public Wikimedia APIs, has no accounts and loads no third-party scripts, fonts or trackers.</p>
       <p data-i18n="about_2">To upload videos use the Commons UploadWizard. To add subtitles use the “Add captions” links, which open the TimedText page on Commons.</p>
       <p><a class="cdx-link" href="https://commons.wikimedia.org/wiki/Special:UploadWizard" target="_blank" rel="noopener">UploadWizard</a>
          · <a class="cdx-link" href="https://github.com/DNShitobu/WikiCommons-Tube" target="_blank" rel="noopener">GitHub</a></p>
@@ -184,6 +227,7 @@
 <footer class="site-footer">
   <div class="container">
     <span data-i18n="footer">Media from Wikimedia Commons. Each file keeps its own license.</span>
+    · <a href="/documents" data-nav="1" data-i18n="nav_documents">Documents</a>
     · <a href="/reuse" data-nav="1" data-i18n="nav_reuse">Reuse list</a>
     · <a href="/search?captions=needs&amp;sort=random" data-nav="1" data-i18n="nav_caption">Help caption</a>
     · <a href="/about" id="about-link" data-i18n="about">About</a>
@@ -191,6 +235,57 @@
 </footer>
 </div>
 </div>
+
+<!-- Document reader -->
+<dialog id="doc-dialog" aria-labelledby="dd-title">
+  <div class="pd">
+    <button type="button" id="dd-close" class="pd__close" aria-label="Close" data-i18n-aria="close">✕</button>
+    <div class="dd__body">
+      <div class="dd__reader">
+        <h2 id="dd-title" class="pd__title" dir="auto"></h2>
+        <div class="dd__nav">
+          <button type="button" id="dd-prev" class="cdx-button pill" data-i18n="doc_prev">Previous page</button>
+          <label class="inline"><span data-i18n="doc_page">Page</span>
+            <input type="number" id="dd-page" class="cdx-text-input" min="1" value="1" inputmode="numeric"></label>
+          <span id="dd-total" class="muted"></span>
+          <button type="button" id="dd-next" class="cdx-button pill" data-i18n="doc_next">Next page</button>
+          <button type="button" id="dd-zoom" class="cdx-button pill" aria-pressed="false" data-i18n="doc_zoom">Larger</button>
+        </div>
+        <div id="dd-sheet" class="dd__sheet" tabindex="0">
+          <img id="dd-image" alt="">
+          <p id="dd-status" class="dd__status" role="status"></p>
+        </div>
+      </div>
+      <div class="dd__info pd__info">
+        <dl id="dd-facts" class="facts"></dl>
+        <p id="dd-desc" class="desc" dir="auto"></p>
+        <div id="dd-source-row" hidden>
+          <h3 data-i18n="doc_wikisource">Text on Wikisource</h3>
+          <ul id="dd-source" class="chips"></ul>
+        </div>
+        <div id="dd-cats-row" hidden>
+          <h3 data-i18n="nav_categories">Categories</h3>
+          <ul id="dd-cats" class="chips"></ul>
+        </div>
+        <div class="reuse-bar">
+          <button type="button" id="dd-save" class="cdx-button pill" aria-pressed="false"></button>
+          <p id="dd-rights" class="rights"></p>
+        </div>
+        <h3 data-i18n="attribution">Attribution &amp; embed</h3>
+        <label class="inline"><span data-i18n="reuse_format">Format</span>
+          <select id="dd-mode" class="cdx-select">
+            <option value="plain" data-i18n="plain">Plain text</option><option value="wikitext">Wikitext</option><option value="html">HTML5</option>
+          </select></label>
+        <textarea id="dd-snippet" class="cdx-text-input" rows="6" readonly aria-label="Snippet"></textarea>
+        <div class="snip-actions">
+          <button type="button" id="dd-copy" class="cdx-button cdx-button--primary" data-i18n="copy">Copy</button>
+          <a id="dd-file" class="cdx-button" target="_blank" rel="noopener" data-i18n="file_page">File page on Commons</a>
+          <a id="dd-download" class="cdx-button" target="_blank" rel="noopener" data-i18n="download">Download original</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <!-- Player / attribution modal -->
 <dialog id="player-dialog" aria-labelledby="pd-title">

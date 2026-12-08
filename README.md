@@ -1,6 +1,6 @@
 # Commons Hub
 
-A video-first discovery portal for Wikimedia Commons. Flask + Gunicorn backend, vanilla JS frontend, Codex-style CSS, no third-party requests.
+A discovery portal for video, PDF and DjVu files on Wikimedia Commons. Flask + Gunicorn backend, vanilla JS frontend, Codex-style CSS, no third-party requests.
 
 ## What it does
 
@@ -8,7 +8,9 @@ A video-first discovery portal for Wikimedia Commons. Flask + Gunicorn backend, 
 - **Search**: `filetype:video` in the File namespace only. Filters for duration bucket, resolution tier, license (CC0/PD, CC BY, CC BY-SA), subtitles (has / needs, optionally per language) and video language (SDC P407 via `haswbstatement:P407=<QID>`, with a `Videos in <Language>` category fallback and a P424 post-filter). Sort by relevance, newest, duration, or usage on Wikipedia.
 - **Category explorer**: breadcrumbs, parent and sub-categories, and a "deep subcategory search" that crawls up to 3 levels (capped at 20 categories per query).
 - **Player modal** (native `<dialog>`): quality selector with the fallback chain `720p.vp9.webm → 480p.vp9.webm → 360p.webm → 1080p.vp9.webm → original`, TimedText subtitles served as WebVTT, depicts (P180) and language pills, "Add captions" links, and copy-ready Wikitext / HTML5 / plain-text attribution.
-- Keyboard: Space play/pause, F full screen, Esc close. Focus is trapped by the dialog. `aria-live` announces result counts. RTL layout for Arabic. UI strings in `static/i18n/*.json` (en, fr, es, ar).
+- **Documents** (`/documents`): PDF and DjVu search (`filetype:office`), which also matches the text layer inside files and highlights the match. Filters for format, page count, license and language, categories to browse by, and a reuse list entry like videos. Commons accepts no Word or plain text uploads, so there is nothing of those kinds to find.
+- **Document reader**: page-by-page images from the Wikimedia thumbnail server (no PDF viewer or extra script), a shareable `?d=<file>&page=<n>` address, links to Wikisource where the file is used there, and copy-ready attribution.
+- Keyboard: Space play/pause, F full screen, Esc close; in the document reader the left and right arrows turn pages. Focus is trapped by the dialog. `aria-live` announces result counts. RTL layout for Arabic. UI strings in `static/i18n/*.json` (en, fr, es, ar).
 
 ## Contributing
 
@@ -35,7 +37,7 @@ Create the tool at https://toolsadmin.wikimedia.org/ first (name it `commons-hub
 ssh <user>@login.toolforge.org
 become commons-hub
 
-toolforge envvars create USER_AGENT "CommonsHub/2.0 (https://commons-hub.toolforge.org/; <your contact email or wiki user page>)"
+toolforge envvars create USER_AGENT "CommonsHub/3.0 (https://commons-hub.toolforge.org/; <your contact email or wiki user page>)"
 python3 -c "import secrets; print(secrets.token_hex(12), end='')" | toolforge envvars create REDIS_KEY_PREFIX
 toolforge envvars create FLASK_ENV production
 python3 -c "import secrets; print(secrets.token_hex(32), end='')" | toolforge envvars create CACHE_SECRET   # required for Redis, see Security
@@ -87,7 +89,7 @@ The header and tab icon use the Wikimedia Commons logo, loaded from upload.wikim
 
 ## Reuse tools
 
-"Reuse list" (stored in the browser only) collects videos and copies all credits at once. Each video has a short license summary, and "Help caption" lists videos that need subtitles.
+"Reuse list" (stored in the browser only) collects videos and documents and copies all credits at once. Each file has a short license summary, and "Help caption" lists videos that need subtitles.
 
 ## Configuration
 
@@ -107,6 +109,9 @@ All in `config.py`; every value that matters can be set through an environment v
 ## Known limits
 
 - The Dagbani preset returns no results today: no videos carry P407=Q32238 and `Category:Videos in Dagbani` does not exist yet. The empty state is the correct output.
+- Few documents state a language: on 8 December 2026 about 31,000 of 7.5 million had an English statement. The language filter falls back to the `DjVu files in <Language>` categories, and for languages with neither (Hausa, for one) it offers a search for the language's name.
+- Page-count and license filters, and sorting by pages or usage, work on results after they arrive, as the video filters do.
+- Search says a document matches but not on which page.
 - The "has subtitles" filter checks the TimedText namespace once per video (cached 24 h), so a first uncached run of that filter takes several seconds. Each request checks one page of candidates, so a page can hold only a few results.
 - Runs on Toolforge at https://commons-hub.toolforge.org. Gunicorn does not run on Windows, so local testing uses Flask's own server.
 - Phabricator tickets T1, T8 (community post, CI/CD) are process tasks and are not code.
@@ -117,6 +122,7 @@ All in `config.py`; every value that matters can be set through an environment v
 app.py              WSGI entry (create_app, security headers)
 config.py
 services/commons_api.py   Action API client, SDC/Wikidata, derivatives, SRT→VTT
+services/documents.py     PDF and DjVu search, details, Wikisource links
 services/cache.py         HybridCache (Redis + cachetools.TTLCache)
 routes/api.py, views.py
 templates/, static/{css,js,i18n}
