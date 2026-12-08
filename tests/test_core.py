@@ -570,6 +570,18 @@ def test_image_query_and_featured_default():
     assert thumb_template("https://upload.wikimedia.org/wikipedia/commons/a/ab/Tiny.jpg") == ""
 
 
+def test_counts_per_kind_ignore_filters_and_featured_default():
+    fake = FakeCommons(hits=lambda query: ["File:Book.djvu"] * (2 if "filetype:audio" in query else 1))
+    client = create_app(client=fake).test_client()
+    r = client.get("/api/counts?q=hill&quality=featured")
+    assert r.json["counts"] == {"videos": 1, "images": 1, "audio": 2, "documents": 1}
+    assert fake.queries == ["filetype:video hill", "filetype:bitmap|drawing hill",
+                            "filetype:audio hill", "filetype:office hill"]
+    client.get("/api/counts?q=hill")
+    assert len(fake.queries) == 4                      # the second answer is cached
+    assert client.get("/api/counts?q=%20").json["counts"] == {} and len(fake.queries) == 4
+
+
 def test_image_routes():
     fake = FakeImages()
     client = create_app(client=fake).test_client()

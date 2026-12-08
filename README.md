@@ -13,6 +13,7 @@ A discovery portal for video, images, audio, PDF and DjVu files on Wikimedia Com
 - **Audio** (`/audio`): a player on every result, filters for kind (Lingua Libre word pronunciations, Spoken Wikipedia, music), language, length and license, and a details panel with copy-ready credit. Pronunciation files show the word and the speaker instead of the file name. The MP3 transcode is tried first, so FLAC, WAV, Ogg and MIDI uploads play too.
 - **Images** (`/images`): a grid of photographs, drawings and maps, with filters for assessment (featured, quality, valued), format, width, shape and license. With nothing chosen it shows featured pictures.
 - **Image viewer**: full-screen view with previous and next through the loaded results, a larger copy on request, depicted items, smaller copies to download, copy-ready credit and a shareable `?i=<file>` address.
+- **Switching between kinds**: after a search, links at the top give the number of matching videos, images, recordings and documents (`/api/counts`, with no filters applied). When filters leave nothing to show, a button repeats the search without them.
 - Keyboard: Space play/pause, F full screen, Esc close; in the document reader the left and right arrows turn pages, and in the image viewer they move between pictures. Focus is trapped by the dialog. `aria-live` announces result counts. RTL layout for Arabic. UI strings in `static/i18n/*.json` (en, fr, es, ar).
 
 ## Contributing

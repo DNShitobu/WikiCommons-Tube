@@ -151,6 +151,7 @@
     syncForm();
     setTitle(viewTitle());
     syncSearchBox(path);
+    syncTypeTabs();
     if (path === "/documents") { show("view-documents"); CVEDocs.route(); }
     else if (path === "/audio") { show("view-audio"); CVEAudio.route(); }
     else if (path === "/images") { show("view-images"); CVEImages.route(); }
@@ -182,6 +183,37 @@
     label.setAttribute("data-i18n", kind + "_label"); label.textContent = t(kind + "_label");
   }
   function mediaModule(path) { return path === "/documents" ? CVEDocs : path === "/audio" ? CVEAudio : path === "/images" ? CVEImages : null; }
+
+  /* --------------------------------------------------------- type switcher */
+  /* A search term can match several kinds of file, each with its own page: show how many of each. */
+  var TYPES = [["videos", "/search", "nav_videos"], ["images", "/images", "nav_images"],
+               ["audio", "/audio", "nav_audio"], ["documents", "/documents", "nav_documents"]];
+  var typeCounts = {};
+  function syncTypeTabs() {
+    var path = location.pathname, u = new URLSearchParams(location.search), q = (u.get("q") || "").trim();
+    var on = !!q && !u.get("category") && TYPES.some(function (x) { return x[1] === path; });
+    $("type-tabs").hidden = !on;
+    if (!on) { return; }
+    drawTypeTabs(q);
+    if (typeCounts[q]) { return; }
+    fetch("/api/counts?" + new URLSearchParams({ q: q }).toString()).then(okJson).then(function (d) {
+      typeCounts[q] = d.counts;
+      if ((new URLSearchParams(location.search).get("q") || "").trim() === q && !$("type-tabs").hidden) { drawTypeTabs(q); }
+    }).catch(function () { /* the links still work without numbers */ });
+  }
+  function drawTypeTabs(q) {
+    var list = $("type-list"), counts = typeCounts[q] || {};
+    var focused = list.contains(document.activeElement) ? document.activeElement.getAttribute("href") : "";
+    clear(list);
+    TYPES.forEach(function (x) {
+      var n = counts[x[0]], current = location.pathname === x[1];
+      var a = h("a", { href: x[1] + "?" + new URLSearchParams({ q: q }).toString(), "data-nav": "1",
+                       "aria-current": current ? "page" : null }, t(x[2]));
+      if (typeof n === "number") { a.appendChild(h("span", { class: "types__n", text: n.toLocaleString(BOOT.uiLang) })); }
+      list.appendChild(h("li", {}, a));
+      if (focused === a.getAttribute("href")) { a.focus({ preventScroll: true }); }
+    });
+  }
 
   /* ---------------------------------------------------------------- home */
   var homeRendered = false;
@@ -281,6 +313,7 @@
     for (var i = 0; i < 6; i++) { var s = skeleton(); skels.push(s); grid.appendChild(s); }
     $("sort-note").hidden = !(state.sort === "duration" || state.sort === "usage");
     $("results-title").textContent = t("results");
+    $("unfiltered-row").hidden = true;
 
     fetch("/api/videos?" + apiParams(state.__offset || 0).toString(), abortCtl ? { signal: abortCtl.signal } : {})
       .then(okJson).then(function (d) {
@@ -296,6 +329,7 @@
         }
         announce(n ? t("announce_n", { n: n }) : t("empty_title"));
         resultsDone = d.next_offset === null || n > 0; syncEmpty();
+        if (!n && (d.next_offset === null || autoLoads >= 4)) { offerUnfiltered(); }
         // A page filtered to nothing: keep going a few times so users never see a dead end.
         if (!d.items.length && d.next_offset !== null && autoLoads < 4) { autoLoads++; loadResults(false); }
       }).catch(function (err) {
@@ -308,6 +342,17 @@
   }
   function hasPostFilters() {
     return state.duration.length || state.res.length || state.license.length || state.captions;
+  }
+  /* When filters are on, an empty result offers the same search without them. */
+  function offerUnfiltered() {
+    $("unfiltered-row").hidden = !(hasPostFilters() || state.caption_lang || state.lang_qid);
+    var u = new URLSearchParams();
+    if (state.q) { u.set("q", state.q); }
+    if (state.category) { u.set("category", state.category); }
+    if (state.trail.length) { u.set("trail", state.trail.join("|")); }
+    if (state.deep) { u.set("deep", "1"); }
+    var qs = u.toString();
+    $("unfiltered").href = location.pathname + (qs ? "?" + qs : "");
   }
 
   /* ------------------------------------------------------ category panel */
@@ -738,7 +783,7 @@
       e.preventDefault();
       var q = $("q").value.trim();
       var media = mediaModule(location.pathname);
-      if (media) { media.search(q); return; }
+      if (media) { media.search(q); syncTypeTabs(); return; }
       var keep = location.pathname === "/category" ? state : blank();
       var s = Object.assign(blank(), keep, { q: q });
       if (location.pathname !== "/category") { s.category = ""; s.trail = []; }

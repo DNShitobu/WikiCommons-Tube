@@ -68,6 +68,7 @@ window.CVEMediaList = function (api, opts) {
       id("note").hidden = true;
     }
     id("empty").hidden = true; id("error").hidden = true; id("more").hidden = true;
+    id("unfiltered-row").hidden = true;
 
     var mine = ++token, u = listParams();
     u.set("ui_lang", api.boot.uiLang);
@@ -103,6 +104,7 @@ window.CVEMediaList = function (api, opts) {
         id("note").textContent = fallbackMode ? t(opts.strings.fallback) : featured ? t(opts.strings.featured) : "";
         id("more").hidden = d.next_offset === null;
         if (!shown && d.next_offset === null) { showEmpty(); }
+        if (!shown && (d.next_offset === null || autoLoads >= 4)) { offerUnfiltered(); }
         api.announce(shown ? t(opts.strings.announce, { n: shown }) : t(opts.strings.empty));
         // A page filtered to nothing: keep going a few times so users never see a dead end.
         if (!d.items.length && d.next_offset !== null && autoLoads < 4) { autoLoads++; load(false); }
@@ -124,6 +126,14 @@ window.CVEMediaList = function (api, opts) {
       link.href = href({ q: lang.label });
       link.textContent = t("doc_lang_search", { name: lang.label });
     }
+  }
+
+  /* A filter left on from an earlier search can be what hides everything. */
+  function offerUnfiltered() {
+    var u = params(), keep = {};
+    ["q", "category"].forEach(function (k) { if (u.get(k)) { keep[k] = u.get(k); } });
+    id("unfiltered-row").hidden = !opts.fields.some(function (k) { return k !== "sort" && u.get(k); });
+    id("unfiltered").href = href(keep);
   }
 
   function search(q) {

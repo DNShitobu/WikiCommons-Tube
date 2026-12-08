@@ -9,6 +9,7 @@ from services.commons_api import (LANG_RE, QID_RE, UpstreamBusy, UpstreamError, 
 from services.documents import FORMATS, PAGE_BUCKETS, DocumentSearch
 from services.images import FORMATS as IMAGE_FORMATS
 from services.images import ORIENTATIONS, QUALITIES, SIZES, ImageSearch
+from services.type_counts import type_counts
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -176,6 +177,12 @@ def images():
 @bp.get("/image/<path:filename>")
 def image(filename):
     return _media_detail(ImageSearch(_client()), filename)
+
+
+@bp.get("/counts")
+def counts():
+    q = request.args.get("q", "")[:200].strip()
+    return _json({"counts": type_counts(_client(), q) if q else {}})
 
 
 @bp.get("/shelves/<shelf_id>")

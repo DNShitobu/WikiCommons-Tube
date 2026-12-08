@@ -33,6 +33,9 @@
 <div class="content">
 <main id="main" tabindex="-1">
   <div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
+  <nav id="type-tabs" class="container types" data-i18n-aria="types_label" aria-label="Kind of file" hidden>
+    <ul id="type-list" class="chips"></ul>
+  </nav>
 
   <!-- Home -->
   <section id="view-home" hidden>
@@ -138,6 +141,7 @@
           <h3 data-i18n="empty_title">No videos found</h3>
           <p data-i18n="empty_text">Try removing a filter or searching for something broader.</p>
         </div>
+        <p id="unfiltered-row" class="unfiltered" hidden><a id="unfiltered" class="cdx-button" data-nav="1" href="/" data-i18n="search_unfiltered">Search again without filters</a></p>
         <div id="error" class="error" hidden role="alert">
           <p data-i18n="error_text">Wikimedia could not be reached. Please try again.</p>
           <button type="button" id="retry" class="cdx-button" data-i18n="retry">Retry</button>
@@ -181,6 +185,7 @@
         <p data-i18n="empty_text">Try removing a filter or searching for something broader.</p>
         <p id="doc-empty-lang" hidden><span data-i18n="doc_lang_hint">Few documents are labelled with a language.</span> <a id="doc-lang-search" data-nav="1" href="/documents"></a></p>
       </div>
+      <p id="doc-unfiltered-row" class="unfiltered" hidden><a id="doc-unfiltered" class="cdx-button" data-nav="1" href="/" data-i18n="search_unfiltered">Search again without filters</a></p>
       <div id="doc-error" class="error" hidden role="alert">
         <p data-i18n="error_text">Wikimedia could not be reached. Please try again.</p>
         <button type="button" id="doc-retry" class="cdx-button" data-i18n="retry">Retry</button>
@@ -225,6 +230,7 @@
         <p data-i18n="empty_text">Try removing a filter or searching for something broader.</p>
         <p id="au-empty-lang" hidden><a id="au-lang-search" data-nav="1" href="/audio"></a></p>
       </div>
+      <p id="au-unfiltered-row" class="unfiltered" hidden><a id="au-unfiltered" class="cdx-button" data-nav="1" href="/" data-i18n="search_unfiltered">Search again without filters</a></p>
       <div id="au-error" class="error" hidden role="alert">
         <p data-i18n="error_text">Wikimedia could not be reached. Please try again.</p>
         <button type="button" id="au-retry" class="cdx-button" data-i18n="retry">Retry</button>
@@ -277,6 +283,7 @@
         <p data-i18n="empty_text">Try removing a filter or searching for something broader.</p>
         <p id="img-empty-lang" hidden><a id="img-lang-search" data-nav="1" href="/images"></a></p>
       </div>
+      <p id="img-unfiltered-row" class="unfiltered" hidden><a id="img-unfiltered" class="cdx-button" data-nav="1" href="/" data-i18n="search_unfiltered">Search again without filters</a></p>
       <div id="img-error" class="error" hidden role="alert">
         <p data-i18n="error_text">Wikimedia could not be reached. Please try again.</p>
         <button type="button" id="img-retry" class="cdx-button" data-i18n="retry">Retry</button>
