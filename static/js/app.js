@@ -133,6 +133,7 @@
     if (path === "/reuse") { return t("nav_reuse"); }
     if (path === "/documents") { return new URLSearchParams(location.search).get("q") || t("nav_documents"); }
     if (path === "/audio") { return new URLSearchParams(location.search).get("q") || t("nav_audio"); }
+    if (path === "/pronunciation") { return new URLSearchParams(location.search).get("q") || t("nav_pronunciation"); }
     if (path === "/images") { return new URLSearchParams(location.search).get("q") || t("nav_images"); }
     if (path === "/category") { return state.category || t("nav_categories"); }
     if (path === "/search") { return state.q || t("results"); }
@@ -141,7 +142,7 @@
   function setTitle(part) { document.title = part ? part + " · " + t("app_name") : t("app_name"); }
 
   /* --------------------------------------------------------------- views */
-  var VIEWS = ["view-home", "view-results", "view-documents", "view-audio", "view-images", "view-about", "view-reuse"];
+  var VIEWS = ["view-home", "view-results", "view-documents", "view-audio", "view-images", "view-pronunciation", "view-about", "view-reuse"];
   function show(id) { VIEWS.forEach(function (v) { $(v).hidden = v !== id; }); }
 
   function route() {
@@ -155,6 +156,7 @@
     if (path === "/documents") { show("view-documents"); CVEDocs.route(); }
     else if (path === "/audio") { show("view-audio"); CVEAudio.route(); }
     else if (path === "/images") { show("view-images"); CVEImages.route(); }
+    else if (path === "/pronunciation") { show("view-pronunciation"); CVEWords.route(); }
     else if (path === "/about") { show("view-about"); }
     else if (path === "/reuse") { show("view-reuse"); $("q").value = ""; renderReuse(); }
     else if (path === "/search" || path === "/category") {
@@ -176,13 +178,13 @@
   }
 
   /* The header search box searches whichever kind of file is on screen. */
-  var SEARCH_TEXT = { "/documents": "doc_search", "/audio": "au_search", "/images": "img_search" };
+  var SEARCH_TEXT = { "/documents": "doc_search", "/audio": "au_search", "/images": "img_search", "/pronunciation": "pr_search" };
   function syncSearchBox(path) {
     var q = $("q"), label = document.querySelector('label[for="q"]'), kind = SEARCH_TEXT[path] || "search";
     q.setAttribute("data-i18n-placeholder", kind + "_placeholder"); q.placeholder = t(kind + "_placeholder");
     label.setAttribute("data-i18n", kind + "_label"); label.textContent = t(kind + "_label");
   }
-  function mediaModule(path) { return path === "/documents" ? CVEDocs : path === "/audio" ? CVEAudio : path === "/images" ? CVEImages : null; }
+  function mediaModule(path) { return path === "/documents" ? CVEDocs : path === "/audio" ? CVEAudio : path === "/images" ? CVEImages : path === "/pronunciation" ? CVEWords : null; }
 
   /* --------------------------------------------------------- type switcher */
   /* A search term can match several kinds of file, each with its own page: show how many of each. */
@@ -223,6 +225,7 @@
     var hubs = $("hubs"); clear(hubs);
     hubs.appendChild(h("li", {}, h("a", { href: "/images", "data-nav": "1", text: t("img_title") })));
     hubs.appendChild(h("li", {}, h("a", { href: "/documents", "data-nav": "1", text: t("doc_title") })));
+    hubs.appendChild(h("li", {}, h("a", { href: "/pronunciation", "data-nav": "1", text: t("nav_pronunciation") })));
     hubs.appendChild(h("li", {}, h("a", { href: "/audio", "data-nav": "1", text: t("au_title") })));
     BOOT.hubs.forEach(function (hub) {
       var li = h("li", {}, h("a", { href: "/category?category=" + encodeURIComponent(hub.category), "data-nav": "1", text: t("hub_" + hub.id) }));
@@ -774,7 +777,7 @@
       history.pushState(null, "", u.pathname + u.search);
       route();
       window.scrollTo(0, 0);
-      var focusEl = !$("view-results").hidden ? $("results-title") : !$("view-documents").hidden ? $("doc-count") : !$("view-audio").hidden ? $("au-count") : !$("view-images").hidden ? $("img-count") : $("main");
+      var focusEl = !$("view-results").hidden ? $("results-title") : !$("view-documents").hidden ? $("doc-count") : !$("view-audio").hidden ? $("au-count") : !$("view-images").hidden ? $("img-count") : !$("view-pronunciation").hidden ? $("pr-count") : $("main");
       focusEl.focus({ preventScroll: true });
     });
     window.addEventListener("popstate", route);
@@ -883,6 +886,7 @@
     CVEDocs.init(helpers);
     CVEAudio.init(helpers);
     CVEImages.init(helpers);
+    CVEWords.init(helpers);
     var saved = null;
     try { saved = localStorage.getItem("cve-ui"); } catch (e) { /* ignore */ }
     var want = new URLSearchParams(location.search).get("ui") ||

@@ -582,6 +582,16 @@ def test_counts_per_kind_ignore_filters_and_featured_default():
     assert client.get("/api/counts?q=%20").json["counts"] == {} and len(fake.queries) == 4
 
 
+def test_pronunciation_page_and_word_search():
+    fake = FakeAudio(hits=lambda query: ["File:" + FakeAudio.NAME])
+    client = create_app(client=fake).test_client()
+    page = client.get("/pronunciation?lang_qid=Q32238&q=kuli")
+    assert page.status_code == 200 and b"view-pronunciation" in page.data
+    res = client.get("/api/audio?kind=pronunciation&lang_qid=Q32238&q=kuli").json
+    assert res["items"][0]["label"] == "kuli-gbal" and res["items"][0]["author"] == "Ama"
+    assert 'deepcategory:"Lingua Libre pronunciation-dag"' in fake.queries[-1] and fake.queries[-1].endswith("kuli")
+
+
 def test_image_routes():
     fake = FakeImages()
     client = create_app(client=fake).test_client()

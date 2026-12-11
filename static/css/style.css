@@ -315,6 +315,7 @@ dialog#player-dialog { width: 100vw; max-width: 1800px; height: 100vh; max-heigh
 .docs { max-width: 1400px; padding-block: var(--spacing-200); }
 .docs h1 { margin: 0 0 4px; font-size: 1.5rem; }
 .doc-filters { display: flex; flex-wrap: wrap; gap: var(--spacing-100) var(--spacing-150); margin-block: var(--spacing-150); }
+.doc-filters label.inline { flex-direction: row; align-items: center; align-self: flex-end; gap: var(--spacing-100); color: inherit; }
 .doc-filters label { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-small); color: var(--yt-sub); }
 #doc-count { font-size: var(--font-size-large); margin: var(--spacing-150) 0 var(--spacing-100); }
 .doc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px 16px; }
@@ -359,6 +360,18 @@ dialog#doc-dialog { width: 100vw; max-width: 1800px; height: 100vh; max-height: 
 .au__open:hover .card__title { color: var(--color-progressive); }
 .au audio, #ad-audio { width: 100%; }
 .au .doc__match { grid-column: 1 / -1; }
+.pr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 900px; }
+.pr { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--yt-line); border-radius: 12px; }
+.pr__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pr__word { font-size: 1.5rem; font-weight: 600; }
+.pr__mask, .pr__reveal { display: none; }
+.pr--hide .pr:not(.is-shown) .pr__word { display: none; }
+.pr--hide .pr:not(.is-shown) .pr__mask { display: inline; font-size: 1.25rem; color: var(--color-subtle); }
+.pr--hide .pr:not(.is-shown) .pr__reveal { display: inline-block; }
+.pr audio { width: 100%; }
+.pr__meta { margin: 0; }
+.pr__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pr.skeleton { height: 130px; border: 0; background: linear-gradient(90deg, #eaecf0, #f8f9fa, #eaecf0); background-size: 200% 100%; animation: sk 1.2s infinite; }
 .au.skeleton { height: 76px; border: 0; background: linear-gradient(90deg, #eaecf0, #f8f9fa, #eaecf0); background-size: 200% 100%; animation: sk 1.2s infinite; }
 @media (max-width: 699px) { .au { grid-template-columns: 1fr; } }
 dialog.sheet { width: min(640px, 100vw); max-height: 100vh; padding: 0; border: 0; border-radius: 12px; background: #fff; overflow: auto; }

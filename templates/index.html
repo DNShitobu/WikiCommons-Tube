@@ -25,6 +25,7 @@
   <a href="/category?category=Videos" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h18v2H3z"/></svg><span data-i18n="nav_categories">Categories</span></a>
   <a href="/images" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.500l2.5 3 3.500-4.500 4.500 6H5z"/></svg><span data-i18n="nav_images">Images</span></a>
   <a href="/documents" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.500V8h4.500zM8 12h8v2H8zm0 4h8v2H8z"/></svg><span data-i18n="nav_documents">Documents</span></a>
+  <a href="/pronunciation" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span data-i18n="nav_pronunciation">Pronunciation</span></a>
   <a href="/audio" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.5A4 4 0 1 0 14 17V7h5V3z"/></svg><span data-i18n="nav_audio">Audio</span></a>
   <a href="/reuse" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H2v16h16v-2H4zm16-4H6v16h16V2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4z"/></svg><span data-i18n="nav_reuse">Reuse list</span><b id="reuse-count" class="guide__badge" hidden></b></a>
   <a href="/search?captions=needs&amp;sort=random" data-nav="1" class="guide__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1zm7 0h-1.500v-.5h-2v3h2V13H18v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1z"/></svg><span data-i18n="nav_caption">Help caption</span></a>
@@ -292,6 +293,31 @@
     </div>
   </section>
 
+  <!-- Pronunciation -->
+  <section id="view-pronunciation" hidden>
+    <div class="container docs">
+      <h1 data-i18n="pr_title">Hear how a word is said</h1>
+      <p class="muted" data-i18n="pr_intro">Type a word in the search box to hear it spoken. The recordings are made by speakers on Lingua Libre and stored on Wikimedia Commons.</p>
+      <form id="pr-form" class="doc-filters">
+        <label><span data-i18n="doc_language">Language</span>
+          <select id="pr-lang" class="cdx-select"></select></label>
+        <label class="inline"><input type="checkbox" id="pr-hide"> <span data-i18n="pr_hide">Listening practice: hide the words</span></label>
+      </form>
+      <h2 id="pr-count" class="media-count" tabindex="-1"></h2>
+      <p id="pr-missing" class="cat-hint" hidden><span id="pr-missing-text"></span> <a id="pr-record" class="cdx-link" href="https://lingualibre.org/app/" target="_blank" rel="noopener" data-i18n="pr_record">Record it on Lingua Libre</a></p>
+      <ul id="pr-grid" class="pr-list"></ul>
+      <div id="pr-empty" class="empty" hidden>
+        <h3 data-i18n="au_empty">No recordings found</h3>
+        <p data-i18n="pr_empty_text">There are no recordings in this language yet.</p>
+      </div>
+      <div id="pr-error" class="error" hidden role="alert">
+        <p data-i18n="error_text">Wikimedia could not be reached. Please try again.</p>
+        <button type="button" id="pr-retry" class="cdx-button" data-i18n="retry">Retry</button>
+      </div>
+      <div class="more"><button type="button" id="pr-more" class="cdx-button cdx-button--primary" hidden data-i18n="load_more">Load more</button></div>
+    </div>
+  </section>
+
   <!-- Reuse list -->
   <section id="view-reuse" hidden>
     <div class="container reuse">
@@ -334,6 +360,7 @@
     <span data-i18n="footer">Media from Wikimedia Commons. Each file keeps its own license.</span>
     · <a href="/images" data-nav="1" data-i18n="nav_images">Images</a>
     · <a href="/documents" data-nav="1" data-i18n="nav_documents">Documents</a>
+    · <a href="/pronunciation" data-nav="1" data-i18n="nav_pronunciation">Pronunciation</a>
     · <a href="/audio" data-nav="1" data-i18n="nav_audio">Audio</a>
     · <a href="/reuse" data-nav="1" data-i18n="nav_reuse">Reuse list</a>
     · <a href="/search?captions=needs&amp;sort=random" data-nav="1" data-i18n="nav_caption">Help caption</a>
